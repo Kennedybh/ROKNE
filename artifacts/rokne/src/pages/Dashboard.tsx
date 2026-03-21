@@ -8,6 +8,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
 import { QRScanner } from '@/components/QRScanner';
 import { PrivacyChat } from '@/components/PrivacyChat';
+import { NetworkExpandedOverlay, FounderBadge } from '@/components/NetworkExpandedOverlay';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const HEADING: React.CSSProperties = { fontFamily: 'Montserrat, sans-serif' };
@@ -176,6 +177,11 @@ export function Dashboard() {
   const [ownerChat, setOwnerChat] = useState<{ rokneId: string } | null>(null);
   const { toast } = useToast();
 
+  /* ── Referral state ── */
+  const [showNetworkExpanded, setShowNetworkExpanded] = useState(false);
+  const [newFriendName, setNewFriendName] = useState('');
+  const [referralCount, setReferralCount] = useState(0);
+
   const isGuardianActive = !!(userId && crashSecret);
 
   const { data: vehiclesEnvelope } = useGetUserVehicles(userId || '');
@@ -192,6 +198,25 @@ export function Dashboard() {
         duration: 6000,
       });
     }, 1200);
+  }, [userId]);
+
+  /* ── Check for new referrals once per session ── */
+  useEffect(() => {
+    if (!userId) return;
+    const sessionKey = `rokne_ref_checked_${userId}`;
+    if (sessionStorage.getItem(sessionKey)) return;
+    sessionStorage.setItem(sessionKey, 'true');
+
+    fetch(`/api/users/${userId}/referral/check`)
+      .then(r => r.json())
+      .then(d => {
+        setReferralCount(d.referralCount ?? 0);
+        if (d.hasNewReferral && d.newFriendName) {
+          setNewFriendName(d.newFriendName);
+          setShowNetworkExpanded(true);
+        }
+      })
+      .catch(() => {});
   }, [userId]);
 
   const handleScan = (rokneId: string) => {
@@ -229,9 +254,12 @@ export function Dashboard() {
               {isGuardianActive ? '🛡️ Kinetic Guardian: Monitoring' : 'Guardian Inactive'}
             </span>
           </div>
-          <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: '#F8FAFC', margin: 0 }}>
-            ROKNE
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {referralCount > 0 && <FounderBadge count={referralCount} compact />}
+            <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: '#F8FAFC', margin: 0 }}>
+              ROKNE
+            </p>
+          </div>
         </div>
       </div>
 
@@ -370,6 +398,17 @@ export function Dashboard() {
             rokneId={ownerChat.rokneId}
             role="owner"
             onClose={() => setOwnerChat(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── Network Expanded overlay ── */}
+      <AnimatePresence>
+        {showNetworkExpanded && (
+          <NetworkExpandedOverlay
+            friendName={newFriendName}
+            referralCount={referralCount}
+            onClose={() => setShowNetworkExpanded(false)}
           />
         )}
       </AnimatePresence>

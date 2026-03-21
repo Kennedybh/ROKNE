@@ -134,6 +134,12 @@ router.get("/login", async (req: Request, res: Response) => {
   setOidcCookie(res, "state", state);
   setOidcCookie(res, "return_to", returnTo);
 
+  // Persist referral code through the OIDC round-trip
+  const refCode = typeof req.query.ref === "string" ? req.query.ref : null;
+  if (refCode && /^ROKNE-[A-Z0-9]{2}-\d{2}$/.test(refCode)) {
+    setOidcCookie(res, "rokne_ref", refCode);
+  }
+
   res.redirect(redirectTo.href);
 });
 
@@ -169,10 +175,13 @@ router.get("/callback", async (req: Request, res: Response) => {
 
   const returnTo = getSafeReturnTo(req.cookies?.return_to);
 
+  const refCode = req.cookies?.rokne_ref ?? null;
+
   res.clearCookie("code_verifier", { path: "/" });
   res.clearCookie("nonce", { path: "/" });
   res.clearCookie("state", { path: "/" });
   res.clearCookie("return_to", { path: "/" });
+  res.clearCookie("rokne_ref", { path: "/" });
 
   const claims = tokens.claims();
   if (!claims) {
@@ -180,9 +189,22 @@ router.get("/callback", async (req: Request, res: Response) => {
     return;
   }
 
-  const dbUser = await upsertUser(
+  let dbUser = await upsertUser(
     claims as unknown as Record<string, unknown>,
   );
+
+  // Attach referral code for brand-new users (referred_by not yet set)
+  if (refCode && !dbUser.referredBy) {
+    const refPattern = /^ROKNE-[A-Z0-9]{2}-\d{2}$/;
+    if (refPattern.test(refCode)) {
+      const [updated] = await db
+        .update(usersTable)
+        .set({ referredBy: refCode })
+        .where(eq(usersTable.id, dbUser.id))
+        .returning();
+      if (updated) dbUser = updated;
+    }
+  }
 
   const now = Math.floor(Date.now() / 1000);
   const sessionData: SessionData = {

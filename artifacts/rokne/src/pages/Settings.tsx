@@ -9,6 +9,7 @@ import {
   Loader2, CheckCircle, AlertCircle, Lock, Terminal,
   Shield, HelpCircle, Users, Info, Eye, ChevronDown,
 } from 'lucide-react';
+import { FounderBadge } from '@/components/NetworkExpandedOverlay';
 
 /* ─── Design tokens ──────────────────────────────────────────────────────── */
 const BG = '#020617';
@@ -336,6 +337,9 @@ export function Settings() {
   const [displayEmail, setDisplayEmail] = useState('');
   const [loadingAvatar, setLoadingAvatar] = useState(true);
 
+  /* referral tier */
+  const [referralCount, setReferralCount] = useState(0);
+
   /* notification toggles */
   const [notifSOS, setNotifSOS] = useState(true);
   const [notifParking, setNotifParking] = useState(true);
@@ -354,6 +358,11 @@ export function Settings() {
       })
       .catch(() => {})
       .finally(() => setLoadingAvatar(false));
+
+    fetch(`/api/users/${userId}/referral/check`)
+      .then(r => r.json())
+      .then(d => setReferralCount(d.referralCount ?? 0))
+      .catch(() => {});
   }, [userId]);
 
   const initials = displayName
@@ -417,9 +426,12 @@ export function Settings() {
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: '#F8FAFC', margin: '0 0 3px', letterSpacing: '0.02em' }}>
-              {displayName || 'ROKNE User'}
-            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 }}>
+              <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: '#F8FAFC', margin: 0, letterSpacing: '0.02em' }}>
+                {displayName || 'ROKNE User'}
+              </p>
+              {referralCount > 0 && <FounderBadge count={referralCount} compact />}
+            </div>
             <p style={{ ...BODY, fontSize: 12, color: '#475569', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {displayEmail || 'No email on file'}
             </p>

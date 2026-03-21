@@ -71,7 +71,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(() => {
     const returnTo = BASE || '/';
-    window.location.href = `/api/login?returnTo=${encodeURIComponent(returnTo)}`;
+    const params = new URLSearchParams({ returnTo });
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) params.set('ref', ref);
+    window.location.href = `/api/login?${params.toString()}`;
   }, []);
 
   const logout = useCallback(() => {

@@ -23,7 +23,8 @@ import {
   UpdatePermissionsParams,
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
-import { eq, desc, sql, count } from "drizzle-orm";
+import { eq, desc, sql, count, gt } from "drizzle-orm";
+import { systemLogsTable } from "@workspace/db/schema";
 
 const router: IRouter = Router();
 
@@ -420,6 +421,70 @@ router.get("/:userId/logs", async (req, res) => {
       createdAt: log.createdAt.toISOString(),
     }))
   );
+});
+
+/* ── GET /:userId/referral/check ───────────────────────────────────── */
+router.get("/:userId/referral/check", async (req, res) => {
+  const { userId } = req.params;
+  if (!userId) { res.status(400).json({ error: "missing userId" }); return; }
+
+  let [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "not_found" }); return; }
+  if (!user.referralCode) { res.json({ hasNewReferral: false, referralCount: 0, tier: null }); return; }
+
+  // Count current referrals
+  const [{ currentCount }] = await db
+    .select({ currentCount: count() })
+    .from(usersTable)
+    .where(eq(usersTable.referredBy, user.referralCode));
+
+  const current = Number(currentCount);
+  const hasNew = current > (user.referralSeenCount ?? 0);
+
+  let newFriendName: string | null = null;
+
+  if (hasNew) {
+    // Get the newest referral's name
+    const [newest] = await db
+      .select({ name: usersTable.name, createdAt: usersTable.createdAt })
+      .from(usersTable)
+      .where(eq(usersTable.referredBy, user.referralCode))
+      .orderBy(desc(usersTable.createdAt))
+      .limit(1);
+
+    newFriendName = newest?.name ?? "A new member";
+
+    // Mark as seen
+    await db.update(usersTable)
+      .set({ referralSeenCount: current })
+      .where(eq(usersTable.id, userId));
+
+    // Mock congratulations SMS to referrer
+    const referrerPhone = user.phoneEncrypted
+      ? Buffer.from(user.phoneEncrypted, "base64").toString("utf8")
+      : `user-${user.id.slice(0, 8)}@rokne.app`;
+
+    await db.insert(systemLogsTable).values({
+      type: "sms_referral",
+      to: referrerPhone,
+      message: `ROKNE: Your network just grew. ${newFriendName} has joined your safety circle. Check your dashboard for your updated Founder Status.`,
+      meta: {
+        userId,
+        referralCode: user.referralCode,
+        newFriendName,
+        referralCount: current,
+      },
+    });
+  }
+
+  // Compute tier
+  const tier =
+    current >= 10 ? { name: "Empire Founder", level: 3, color: "#FFD700", emoji: "👑" } :
+    current >= 5  ? { name: "Sentinel", level: 2, color: "#C0C0C0", emoji: "⚔️" } :
+    current >= 1  ? { name: "Guardian", level: 1, color: "#CD7F32", emoji: "🛡" } :
+    null;
+
+  res.json({ hasNewReferral: hasNew, newFriendName, referralCount: current, tier });
 });
 
 /* ── GET /:userId/referral ─────────────────────────────────────────── */
