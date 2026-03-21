@@ -235,6 +235,18 @@ paths:
       operationId: triggerCrashAlert
       tags: [crash]
       summary: Trigger crash alert and notify ICE contacts
+      description: |
+        Requires the X-Crash-Secret header matching the user's stored crash secret
+        (returned by /users/register and /users/login). Missing header → 401.
+        Wrong secret → 403. Rate limited to 5 calls per 5 minutes per verified user.
+      parameters:
+        - name: X-Crash-Secret
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: User's crash secret returned by /register and /login. Required for authorization.
       requestBody:
         required: true
         content:
@@ -248,6 +260,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CrashAlertResponse"
+        "401":
+          description: X-Crash-Secret header missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: X-Crash-Secret does not match stored secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded (5 calls / 5 min per user)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: SMS/call service unavailable
           content:

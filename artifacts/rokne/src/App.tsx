@@ -58,7 +58,7 @@ function ProtectedRouter() {
 }
 
 function AppInner() {
-  const { userId, crashSecret, guardianEnabled } = useAuth();
+  const { userId, crashSecret } = useAuth();
   const [location] = useLocation();
 
   /* Guardian activates whenever the user is logged in. crashSecret is always
