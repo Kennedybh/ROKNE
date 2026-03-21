@@ -5,6 +5,7 @@ import usersRouter from "./users";
 import crashAlertRouter from "./crash-alert";
 import bystanderRouter from "./bystander";
 import systemLogsRouter from "./system-logs";
+import { chatRouter } from "./chat";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use("/users", usersRouter);
 router.use(crashAlertRouter);
 router.use(bystanderRouter);
 router.use(systemLogsRouter);
+router.use(chatRouter);
 
 export default router;

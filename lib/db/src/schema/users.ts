@@ -6,7 +6,7 @@ export const usersTable = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   replitId: varchar("replit_id").unique(),
   name: text("name"),
-  email: text("email").unique(),
+  email: text("email"),
   phoneEncrypted: text("phone_encrypted"),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),

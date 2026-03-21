@@ -6,8 +6,8 @@ import {
   ShieldCheck, Zap, Lightbulb, DoorOpen, Wind, ArrowLeft
 } from 'lucide-react';
 import { useGetBystanderInfo, useBystanderPing, useBystanderEmergency } from '@workspace/api-client-react';
+import { PrivacyChat } from '@/components/PrivacyChat';
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const HEADING = { fontFamily: 'Montserrat, sans-serif' };
 const BODY = { fontFamily: 'Inter, sans-serif' };
 
@@ -29,7 +29,7 @@ function GlassPanel({ children, className = '', style }: { children: React.React
   );
 }
 
-type ActionColor = 'platinum' | 'orange' | 'red' | 'green';
+type ActionColor = 'platinum' | 'orange' | 'red' | 'green' | 'cyan';
 type PingEventType = 'message' | 'blocked_exit' | 'lights_on' | 'window_open';
 
 function ActionButton({
@@ -40,6 +40,7 @@ function ActionButton({
 }) {
   const colorMap: Record<ActionColor, { bg: string; border: string; text: string }> = {
     platinum: { bg: 'rgba(192,192,192,0.08)', border: 'rgba(192,192,192,0.2)', text: '#C0C0C0' },
+    cyan:     { bg: 'rgba(34,211,238,0.1)',   border: 'rgba(34,211,238,0.3)',   text: '#22D3EE' },
     orange:   { bg: 'rgba(249,115,22,0.1)',   border: 'rgba(249,115,22,0.3)',   text: '#f97316' },
     red:      { bg: 'rgba(239,68,68,0.12)',    border: 'rgba(239,68,68,0.4)',    text: '#ef4444' },
     green:    { bg: 'rgba(34,197,94,0.1)',     border: 'rgba(34,197,94,0.3)',    text: '#22c55e' },
@@ -71,10 +72,9 @@ export function BystanderPortal() {
   const params = useParams<{ rokneId: string }>();
   const rokneId = params.rokneId ?? '';
 
-  const [view, setView] = useState<'main' | 'contact' | 'emergency'>('main');
-  const [msgText, setMsgText] = useState('');
-  const [bystanderPhone, setBystanderPhone] = useState('');
+  const [view, setView] = useState<'main' | 'emergency'>('main');
   const [statusSent, setStatusSent] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const [emergencyData, setEmergencyData] = useState<{
     bloodType?: string | null;
     allergies?: string | null;
@@ -90,7 +90,7 @@ export function BystanderPortal() {
 
   const handlePing = async (eventType: PingEventType, message?: string) => {
     try {
-      const result = await ping({ rokneId, data: { eventType, message, bystanderPhone: bystanderPhone || undefined } });
+      const result = await ping({ rokneId, data: { eventType, message, bystanderPhone: undefined } });
       setStatusSent(result.message);
       setTimeout(() => setStatusSent(null), 4000);
     } catch {
@@ -184,30 +184,21 @@ export function BystanderPortal() {
           {view === 'main' && (
             <motion.div key="main" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
 
-              {/* Secure Contact */}
-              <GlassPanel className="mb-4">
-                <div className="flex items-center gap-2 mb-4">
-                  <MessageSquare className="w-4 h-4 text-[#C0C0C0]/60" />
-                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Secure Contact</span>
-                  <span className="ml-auto text-[10px] text-[#C0C0C0]/30 uppercase tracking-wider" style={BODY}>Numbers hidden</span>
+              {/* Privacy Bridge Chat */}
+              <GlassPanel className="mb-4" style={{ borderColor: 'rgba(34,211,238,0.15)' }}>
+                <div className="flex items-center gap-2 mb-3">
+                  <MessageSquare className="w-4 h-4 text-[#22D3EE]/60" />
+                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Privacy Bridge</span>
+                  <span className="ml-auto text-[10px] text-[#C0C0C0]/30 uppercase tracking-wider" style={BODY}>Identities hidden</span>
                 </div>
-                <ActionButton onClick={() => setView('contact')} color="platinum">
-                  <div className="flex items-center justify-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    Send Message or Masked Call
-                  </div>
-                </ActionButton>
-              </GlassPanel>
+                <p className="text-xs text-[#C0C0C0]/40 mb-4 leading-relaxed" style={BODY}>
+                  Open a temporary, anonymous chat with the vehicle owner. Auto-closes in 10 minutes.
+                </p>
 
-              {/* Vehicle Status */}
-              <GlassPanel className="mb-4">
-                <div className="flex items-center gap-2 mb-4">
-                  <Zap className="w-4 h-4 text-[#C0C0C0]/60" />
-                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Report Issue</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
+                {/* Preset quick actions */}
+                <div className="grid grid-cols-3 gap-2 mb-3">
                   {[
-                    { id: 'blocked_exit' as PingEventType, icon: DoorOpen, label: 'Blocked Exit', color: 'orange' as ActionColor },
+                    { id: 'blocked_exit' as PingEventType, icon: DoorOpen, label: 'Blocking Me', color: 'orange' as ActionColor },
                     { id: 'lights_on' as PingEventType, icon: Lightbulb, label: 'Lights On', color: 'platinum' as ActionColor },
                     { id: 'window_open' as PingEventType, icon: Wind, label: 'Window Open', color: 'green' as ActionColor },
                   ].map(({ id, icon: Icon, label, color }) => (
@@ -219,6 +210,13 @@ export function BystanderPortal() {
                     </ActionButton>
                   ))}
                 </div>
+
+                <ActionButton onClick={() => setChatOpen(true)} color="cyan">
+                  <div className="flex items-center justify-center gap-2">
+                    <MessageSquare className="w-4 h-4" />
+                    Open Privacy Chat
+                  </div>
+                </ActionButton>
               </GlassPanel>
 
               {/* Emergency Response */}
@@ -234,70 +232,6 @@ export function BystanderPortal() {
                   <div className="flex items-center justify-center gap-2">
                     <AlertTriangle className="w-4 h-4" />
                     {isEmergency ? 'Alerting ICE Contacts…' : 'Emergency Scan — Accident Witnessed'}
-                  </div>
-                </ActionButton>
-              </GlassPanel>
-            </motion.div>
-          )}
-
-          {view === 'contact' && (
-            <motion.div key="contact" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-              <button
-                onClick={() => setView('main')}
-                className="flex items-center gap-2 text-xs text-[#C0C0C0]/40 hover:text-[#C0C0C0] mb-5 transition-colors"
-                style={BODY}
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-
-              <GlassPanel className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#C0C0C0]/60" />
-                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Secure Message</span>
-                </div>
-                <p className="text-xs text-[#C0C0C0]/40 leading-relaxed" style={BODY}>
-                  Your identity is protected. The owner will receive a masked notification.
-                </p>
-
-                <div>
-                  <label className="text-[10px] text-[#C0C0C0]/40 uppercase tracking-wider block mb-1.5" style={BODY}>Your Message</label>
-                  <textarea
-                    value={msgText}
-                    onChange={(e) => setMsgText(e.target.value)}
-                    placeholder="Hi, I noticed something about your vehicle..."
-                    className="w-full min-h-[100px] rounded-xl px-4 py-3 text-xs text-[#F8FAFC] placeholder:text-[#C0C0C0]/25 focus:outline-none resize-none"
-                    style={{
-                      background: 'rgba(0,0,0,0.25)', border: '0.5px solid rgba(255,255,255,0.08)',
-                      fontFamily: 'Inter, sans-serif',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-[#C0C0C0]/40 uppercase tracking-wider block mb-1.5" style={BODY}>
-                    Your Phone (optional, for callback)
-                  </label>
-                  <input
-                    type="tel"
-                    value={bystanderPhone}
-                    onChange={(e) => setBystanderPhone(e.target.value)}
-                    placeholder="+1 555 000 0000"
-                    className="w-full h-11 rounded-xl px-4 text-xs text-[#F8FAFC] placeholder:text-[#C0C0C0]/25 focus:outline-none"
-                    style={{
-                      background: 'rgba(0,0,0,0.25)', border: '0.5px solid rgba(255,255,255,0.08)',
-                      fontFamily: 'Inter, sans-serif',
-                    }}
-                  />
-                </div>
-
-                <ActionButton
-                  onClick={() => { if (msgText.trim()) { handlePing('message', msgText); setView('main'); setMsgText(''); } }}
-                  disabled={!msgText.trim() || isPinging}
-                  color="platinum"
-                >
-                  <div className="flex items-center justify-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    Send Secure Message
                   </div>
                 </ActionButton>
               </GlassPanel>
@@ -324,7 +258,7 @@ export function BystanderPortal() {
               {emergencyData.simulated && (
                 <div className="mb-3 px-3 py-2 rounded-lg text-[11px] text-[#C0C0C0]/60"
                   style={{ border: '0.5px solid rgba(192,192,192,0.1)', background: 'rgba(192,192,192,0.04)' }}>
-                  [DEV MODE] ICE contacts alerted (simulated). Check System Logs.
+                  [DEV MODE] ICE contacts alerted (simulated). Check System Logs in Settings.
                 </div>
               )}
 
@@ -388,6 +322,17 @@ export function BystanderPortal() {
           ROKNE Secure Vehicle System · Privacy Protected
         </div>
       </div>
+
+      {/* Privacy Chat overlay */}
+      <AnimatePresence>
+        {chatOpen && (
+          <PrivacyChat
+            rokneId={rokneId}
+            role="bystander"
+            onClose={() => setChatOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

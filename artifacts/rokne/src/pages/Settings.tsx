@@ -6,7 +6,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { useToast } from '@/hooks/use-toast';
 import {
   Shield, User, Phone, Zap, LogOut, ChevronRight,
-  Loader2, CheckCircle, AlertCircle, Lock,
+  Loader2, CheckCircle, AlertCircle, Lock, Terminal,
 } from 'lucide-react';
 
 /* ── Style constants ──────────────────────────────────────────────────── */
@@ -77,6 +77,78 @@ function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: 
         <Icon size={14} color="#22D3EE" />
       </div>
       <span style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: 14, color: '#E2E8F0', letterSpacing: '0.04em' }}>{title}</span>
+    </div>
+  );
+}
+
+/* ── System Logs Panel ────────────────────────────────────────────────── */
+function SystemLogsPanel({ userId, crashSecret }: { userId: string | null; crashSecret: string | null }) {
+  const [expanded, setExpanded] = useState(false);
+  const [logs, setLogs] = useState<{ id: string; type: string; to: string; message: string; createdAt: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchLogs = async () => {
+    if (!userId || !crashSecret) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/users/${userId}/logs?limit=40`, {
+        headers: { 'X-Crash-Secret': crashSecret },
+      });
+      if (res.ok) setLogs(await res.json());
+    } catch {} finally { setLoading(false); }
+  };
+
+  const toggle = () => {
+    if (!expanded) fetchLogs();
+    setExpanded(!expanded);
+  };
+
+  return (
+    <div>
+      <button
+        onClick={toggle}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+      >
+        <div>
+          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: '#E2E8F0', margin: '0 0 2px', fontWeight: 500 }}>System Logs</p>
+          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: '#334155', margin: 0 }}>Messaging events, crash alerts, bystander pings</p>
+        </div>
+        <ChevronRight size={14} color="#475569" style={{ transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }} />
+      </button>
+
+      {expanded && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          style={{ overflow: 'hidden' }}
+        >
+          <div style={{ marginTop: 12, maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {loading ? (
+              <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}>
+                <Loader2 size={20} color="#22D3EE" className="animate-spin" />
+              </div>
+            ) : logs.length === 0 ? (
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#334155', textAlign: 'center', padding: '16px 0' }}>
+                No events yet. Trigger a crash alert or bystander ping to see logs here.
+              </p>
+            ) : logs.map((log) => (
+              <div key={log.id} style={{ padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,0.25)', border: '0.5px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <span style={{ padding: '1px 6px', borderRadius: 4, background: 'rgba(34,211,238,0.08)', border: '0.5px solid rgba(34,211,238,0.2)', color: '#22D3EE', fontFamily: 'Inter, sans-serif', fontSize: 10, fontWeight: 600, textTransform: 'uppercase' }}>
+                    {log.type}
+                  </span>
+                  <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#334155' }}>
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: '#475569', margin: '0 0 2px' }}>→ {log.to}</p>
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#94A3B8', margin: 0, lineHeight: 1.5 }}>{log.message}</p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -338,7 +410,7 @@ export function Settings() {
                 <button
                   key={item.path}
                   onClick={() => navigate(item.path)}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: i < 3 ? '0.5px solid rgba(255,255,255,0.05)' : 'none', background: 'none', border: 'none', borderBottomColor: 'rgba(255,255,255,0.05)', cursor: 'pointer', textAlign: 'left' }}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: '0.5px solid rgba(255,255,255,0.05)', background: 'none', border: 'none', borderBottomColor: 'rgba(255,255,255,0.05)', cursor: 'pointer', textAlign: 'left' }}
                 >
                   <div>
                     <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: '#E2E8F0', margin: '0 0 2px', fontWeight: 500 }}>{item.label}</p>
@@ -347,6 +419,17 @@ export function Settings() {
                   <ChevronRight size={14} color="#475569" />
                 </button>
               ))}
+            </div>
+          </motion.div>
+
+          {/* ── Advanced / System Logs ── */}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
+            <div style={GLASS}>
+              <SectionHeader icon={Terminal} title="Advanced" />
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#334155', marginBottom: 14, lineHeight: 1.6 }}>
+                Developer tools and diagnostic information. System logs record all simulated and live messaging events.
+              </p>
+              <SystemLogsPanel userId={userId} crashSecret={crashSecret} />
             </div>
           </motion.div>
 
