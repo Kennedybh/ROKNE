@@ -170,14 +170,33 @@ export function Register() {
     >
       <div className="w-full max-w-[420px]">
 
-        {/* Brand mark */}
+        {/* Text-based brand mark */}
         <div className="flex flex-col items-center mb-8">
-          <img src="/logo.png" alt="ROKNE" className="w-16 h-auto mb-5" />
-          <p
-            className="text-[10px] tracking-[0.3em] uppercase"
-            style={{ fontFamily: 'Inter, sans-serif', color: 'rgba(192,192,192,0.4)' }}
+          <h1
+            style={{
+              fontFamily: 'Montserrat, sans-serif',
+              fontWeight: 800,
+              fontSize: 32,
+              letterSpacing: '0.12em',
+              color: '#E2E8F0',
+              marginBottom: 6,
+              textAlign: 'center',
+            }}
           >
-            Vehicle Privacy & Active Safety
+            ROKNE
+          </h1>
+          <p
+            style={{
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 400,
+              fontSize: 12,
+              letterSpacing: '0.18em',
+              color: '#94A3B8',
+              textTransform: 'uppercase',
+              textAlign: 'center',
+            }}
+          >
+            Vehicle Privacy &amp; Kinetic Safety
           </p>
         </div>
 
@@ -341,15 +360,15 @@ export function Register() {
                     borderRadius: 8,
                     border: 'none',
                     cursor: isLoading || !agreed ? 'not-allowed' : 'pointer',
-                    opacity: isLoading || !agreed ? 0.38 : 1,
-                    background: 'linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%)',
+                    opacity: isLoading || !agreed ? 0.35 : 1,
+                    background: agreed ? '#22D3EE' : 'rgba(192,192,192,0.25)',
                     color: '#020617',
                     fontFamily: 'Montserrat, sans-serif',
-                    fontWeight: 800,
-                    fontSize: 13,
-                    letterSpacing: '0.14em',
+                    fontWeight: 700,
+                    fontSize: 16,
+                    letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    transition: 'opacity 0.2s ease',
+                    transition: 'background 0.2s ease, opacity 0.2s ease',
                   }}
                 >
                   {isLoading ? 'Initializing…' : 'Create Account'}
@@ -396,12 +415,12 @@ export function Register() {
                     border: 'none',
                     cursor: isLoading ? 'not-allowed' : 'pointer',
                     opacity: isLoading ? 0.38 : 1,
-                    background: 'linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%)',
+                    background: '#22D3EE',
                     color: '#020617',
                     fontFamily: 'Montserrat, sans-serif',
-                    fontWeight: 800,
-                    fontSize: 13,
-                    letterSpacing: '0.14em',
+                    fontWeight: 700,
+                    fontSize: 16,
+                    letterSpacing: '0.08em',
                     textTransform: 'uppercase',
                     transition: 'opacity 0.2s ease',
                   }}
