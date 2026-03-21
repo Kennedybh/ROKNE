@@ -1,0 +1,43 @@
+Task: Total UI/UX Redesign of the Emergency Crash Overlay
+
+1. The Container & Vibe (Calm but Urgent):
+
+Change the overlay background to a deep, premium blur: bg-slate-900/95 backdrop-blur-xl. It shouldn't be pitch black, just a very dark, frosted slate.
+
+Make the modal itself fully rounded (rounded-[32px]) to feel modern and friendly, not sharp and aggressive.
+
+Add a subtle, slow-pulsing red glow behind the modal (shadow-[0_0_40px_rgba(239,68,68,0.2)]).
+
+2. Typography & Messaging (De-escalation):
+
+Icon: Replace the orange triangle with a clean, pulsing Red BellRing or ShieldAlert icon (lucide-react) inside a soft red circle.
+
+Title: Change "KINETIC GUARDIAN / Impact Detected" to something more human.
+
+Use "Possible Crash Detected" in pure white (text-white), bold, text-3xl, tracking-tight.
+
+Subtitle/Status: Add a new line of text directly below it in soft slate (text-slate-300): "It looks like you've been in a collision."
+
+3. The Timer & Features (Building Trust):
+
+Make the countdown highly legible.
+
+Text: "Notifying emergency contacts in" -> followed by a massive, bold [ 16 ] on its own line.
+
+New Feature - Live Status indicators: Below the timer, add two small, calming status lines with tiny icons:
+
+📍 Acquiring precise GPS location... (in green/teal)
+
+📞 Preparing to notify 2 contacts... (in gray)
+
+4. The Cancellation Interaction (Frictionless Safety):
+
+The current "Hold 1.5s" circle is okay, but a massive, pill-shaped button is easier for shaking hands.
+
+Design: Create a large, full-width pill button at the bottom.
+
+Color: Vibrant, trustworthy Green (bg-emerald-500 hover:bg-emerald-600).
+
+Text: "I AM SAFE - CANCEL" (White, bold, large text).
+
+Interaction: Keep the "Hold to Cancel" logic (to prevent accidental taps), but visually represent it as a loading bar that fills the pill button horizontally when held down, or keep the existing circle logic but make it much larger and softer. If keeping the circle, make it a massive w-32 h-32 emerald circle with clean text.

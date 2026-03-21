@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, PhoneCall, Shield, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert, PhoneCall, CheckCircle2, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface SimulatedLog {
@@ -270,8 +270,6 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
     setHoldProgress(0);
   }, []);
 
-  const circumference = 2 * Math.PI * 46;
-
   return (
     <AnimatePresence>
       {triggered && (
@@ -280,137 +278,179 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-          style={{ backgroundColor: 'rgba(0,0,0,0.93)' }}
+          transition={{ duration: 0.35 }}
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center px-4"
+          style={{ backgroundColor: 'rgba(2,6,23,0.92)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
         >
+          {/* Slow red ambient pulse on the backdrop */}
           <motion.div
             className="absolute inset-0 pointer-events-none"
-            animate={{
-              boxShadow: [
-                'inset 0 0 0 3px rgba(249,115,22,0.3), 0 0 60px rgba(249,115,22,0.1)',
-                'inset 0 0 0 6px rgba(249,115,22,0.9), 0 0 140px rgba(249,115,22,0.4)',
-                'inset 0 0 0 3px rgba(249,115,22,0.3), 0 0 60px rgba(249,115,22,0.1)',
-              ],
-            }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            animate={{ opacity: [0.4, 0.9, 0.4] }}
+            transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(239,68,68,0.12) 0%, transparent 70%)' }}
           />
 
-          <div
-            className="relative w-full max-w-lg mx-4 rounded-3xl p-8 flex flex-col items-center gap-6"
+          {/* Modal card */}
+          <motion.div
+            initial={{ scale: 0.96, y: 12 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.96, y: 12 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full max-w-sm flex flex-col items-center gap-6 p-8"
             style={{
-              background: 'rgba(10,18,34,0.9)',
-              backdropFilter: 'blur(30px)',
-              WebkitBackdropFilter: 'blur(30px)',
-              border: '0.5px solid rgba(249,115,22,0.25)',
-              boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+              background: 'rgba(15,23,42,0.97)',
+              backdropFilter: 'blur(24px)',
+              WebkitBackdropFilter: 'blur(24px)',
+              borderRadius: 32,
+              border: '1px solid rgba(239,68,68,0.18)',
+              boxShadow: '0 0 40px rgba(239,68,68,0.2), 0 40px 80px rgba(0,0,0,0.7)',
             }}
           >
+            {/* Icon */}
             <motion.div
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+              animate={{ scale: [1, 1.08, 1], opacity: [0.85, 1, 0.85] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
               className="w-20 h-20 rounded-full flex items-center justify-center"
-              style={{ background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.35)' }}
+              style={{ background: 'rgba(239,68,68,0.1)', border: '1.5px solid rgba(239,68,68,0.3)' }}
             >
-              <AlertTriangle className="w-10 h-10 text-orange-400" />
+              <ShieldAlert className="w-9 h-9 text-red-400" />
             </motion.div>
 
-            <div className="text-center">
-              <div className="text-orange-400 text-xs font-black tracking-[0.4em] uppercase mb-2">
-                Kinetic Guardian
-              </div>
-              <h1 className="text-4xl font-black text-white tracking-tight mb-3">Impact Detected</h1>
-
-              {alertSent ? (
-                <div className="space-y-2">
-                  {simulated ? (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-center gap-2 text-emerald-400 font-bold">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>[DEV] Simulated Alerts Dispatched</span>
-                      </div>
-                      <p className="text-slate-400 text-xs">Check System Logs on Dashboard for details.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      <p className="text-emerald-400 font-semibold">Emergency contacts notified.</p>
-                      <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
-                        <PhoneCall className="w-4 h-4" />
-                        <span>Responsiveness call initiated</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : alertError ? (
-                <p className="text-red-400 text-sm px-4">{alertError}</p>
-              ) : (
-                <p className="text-slate-300 text-base leading-relaxed">
-                  Notifying Emergency Contacts in{' '}
-                  <motion.span
-                    key={countdown}
-                    initial={{ scale: 1.3, color: '#f97316' }}
-                    animate={{ scale: 1, color: '#f97316' }}
-                    className="font-black text-2xl tabular-nums inline-block"
-                  >
-                    {countdown}
-                  </motion.span>{' '}
-                  seconds
-                </p>
-              )}
+            {/* Title & subtitle */}
+            <div className="text-center space-y-2">
+              <h1 className="text-3xl font-bold text-white tracking-tight leading-tight">
+                Possible Crash Detected
+              </h1>
+              <p className="text-slate-400 text-sm leading-relaxed">
+                It looks like you've been in a collision.
+              </p>
             </div>
 
-            {!alertSent && !alertError && (
-              <div className="w-full h-1 bg-white/8 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-orange-500 transition-all duration-1000 linear"
-                  style={{ width: `${(countdown / COUNTDOWN_SECONDS) * 100}%` }}
-                />
+            {/* Countdown / status */}
+            {alertSent ? (
+              <div className="w-full space-y-3">
+                {simulated ? (
+                  <div className="rounded-2xl p-4 text-center space-y-1"
+                    style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}>
+                    <div className="flex items-center justify-center gap-2 text-emerald-400 font-semibold text-sm">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>[DEV] Simulated Alerts Dispatched</span>
+                    </div>
+                    <p className="text-slate-500 text-xs">Check System Logs on Dashboard for details.</p>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl p-4 text-center space-y-2"
+                    style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}>
+                    <div className="flex items-center justify-center gap-2 text-emerald-400 font-semibold">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Emergency contacts notified</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      <span>Responsiveness call initiated</span>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-
-            {!alertSent && (
-              <div className="flex flex-col items-center gap-3">
-                <div className="relative w-[100px] h-[100px]">
-                  <svg className="absolute inset-0 -rotate-90" width="100" height="100" style={{ pointerEvents: 'none' }}>
-                    <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4" />
-                    <circle
-                      cx="50" cy="50" r="46" fill="none" stroke="#22c55e" strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={circumference * (1 - holdProgress)}
-                      style={{ transition: 'stroke-dashoffset 16ms linear' }}
-                    />
-                  </svg>
-                  <button
-                    onPointerDown={startHold}
-                    onPointerUp={cancelHold}
-                    onPointerLeave={cancelHold}
-                    onPointerCancel={cancelHold}
-                    className="absolute inset-0 rounded-full font-black uppercase select-none touch-none cursor-pointer flex flex-col items-center justify-center gap-1 transition-all"
-                    style={{
-                      background: holding ? 'rgba(34,197,94,0.18)' : 'rgba(34,197,94,0.08)',
-                      border: '1px solid rgba(34,197,94,0.4)',
-                      color: '#22c55e',
-                    }}
+            ) : alertError ? (
+              <div className="w-full rounded-2xl p-4 text-center"
+                style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                <p className="text-red-400 text-sm">{alertError}</p>
+              </div>
+            ) : (
+              <div className="w-full space-y-4">
+                {/* Timer */}
+                <div className="text-center space-y-1">
+                  <p className="text-slate-400 text-sm">Notifying emergency contacts in</p>
+                  <motion.div
+                    key={countdown}
+                    initial={{ scale: 1.15 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    className="text-7xl font-black text-white tabular-nums leading-none"
                   >
-                    <Shield className="w-5 h-5" />
-                    <span style={{ fontSize: '9px', letterSpacing: '0.1em' }}>HALT</span>
-                    <span style={{ fontSize: '7.5px', opacity: 0.6, letterSpacing: '0.05em' }}>I AM SAFE</span>
-                  </button>
+                    {countdown}
+                  </motion.div>
+                  {/* Countdown drain bar */}
+                  <div className="w-full h-0.5 bg-white/8 rounded-full overflow-hidden mt-2">
+                    <div
+                      className="h-full rounded-full bg-red-500/60 transition-all duration-1000 linear"
+                      style={{ width: `${(countdown / COUNTDOWN_SECONDS) * 100}%` }}
+                    />
+                  </div>
                 </div>
-                <p className="text-slate-600 text-xs text-center max-w-[180px]">Hold 1.5 seconds to cancel</p>
+
+                {/* Live status lines */}
+                <div className="w-full space-y-2">
+                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl"
+                    style={{ background: 'rgba(20,184,166,0.08)' }}>
+                    <motion.div
+                      animate={{ opacity: [1, 0.4, 1] }}
+                      transition={{ duration: 1.4, repeat: Infinity }}
+                      className="w-1.5 h-1.5 rounded-full bg-teal-400 flex-shrink-0"
+                    />
+                    <MapPin className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
+                    <span className="text-teal-300 text-xs">Acquiring precise GPS location…</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl"
+                    style={{ background: 'rgba(100,116,139,0.08)' }}>
+                    <motion.div
+                      animate={{ opacity: [1, 0.4, 1] }}
+                      transition={{ duration: 1.8, repeat: Infinity, delay: 0.5 }}
+                      className="w-1.5 h-1.5 rounded-full bg-slate-400 flex-shrink-0"
+                    />
+                    <PhoneCall className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                    <span className="text-slate-400 text-xs">Preparing to notify your contacts…</span>
+                  </div>
+                </div>
               </div>
             )}
 
+            {/* Hold-to-cancel pill */}
+            {!alertSent && (
+              <div className="w-full space-y-2">
+                <div className="relative w-full overflow-hidden rounded-2xl select-none touch-none"
+                  style={{ height: 60 }}
+                  onPointerDown={startHold}
+                  onPointerUp={cancelHold}
+                  onPointerLeave={cancelHold}
+                  onPointerCancel={cancelHold}
+                >
+                  {/* Base fill */}
+                  <div className="absolute inset-0 rounded-2xl"
+                    style={{ background: '#10b981' }} />
+                  {/* Progress fill overlay — darkens from left to show progress */}
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-2xl"
+                    style={{
+                      width: `${holdProgress * 100}%`,
+                      background: 'rgba(255,255,255,0.22)',
+                      transition: 'width 16ms linear',
+                    }}
+                  />
+                  {/* Button text */}
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 pointer-events-none">
+                    <CheckCircle2 className="w-5 h-5 text-white" />
+                    <span className="text-white font-bold text-base tracking-wide">
+                      {holding ? 'HOLD…' : 'I AM SAFE — CANCEL'}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-slate-600 text-xs text-center">Hold for 1.5 seconds to cancel alert</p>
+              </div>
+            )}
+
+            {/* Post-alert dismiss */}
             {alertSent && (
               <button
                 onClick={onDismiss}
-                className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white/60 hover:text-white border border-white/10 hover:border-white/20 transition-colors"
+                className="w-full py-3 rounded-2xl text-sm font-semibold text-slate-400 hover:text-white transition-colors"
+                style={{ border: '1px solid rgba(255,255,255,0.08)' }}
               >
                 Dismiss
               </button>
             )}
-          </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
