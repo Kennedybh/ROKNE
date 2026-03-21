@@ -40,22 +40,26 @@ router.post("/crash-alert", async (req, res) => {
 
   const { userId, lat, lon } = parsed.data;
 
+  // Require X-Crash-Secret before any DB work — absent or wrong secret blocks dispatch.
+  // The secret is stored in the client's auth context on login/register and is always
+  // present in normal flow; this prevents unauthorized SMS/call fanout by any caller
+  // who knows a victim's userId but does not have their crash credential.
+  const providedSecret = req.headers["x-crash-secret"];
+  if (!providedSecret || typeof providedSecret !== "string") {
+    res.status(401).json({
+      error: "unauthorized",
+      message: "X-Crash-Secret header is required. Please re-login to refresh your crash protection credentials.",
+    });
+    return;
+  }
+
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     res.status(404).json({ error: "not_found", message: "User not found" });
     return;
   }
 
-  // If X-Crash-Secret is provided, verify it — wrong secret blocks dispatch (403).
-  // Absent header is allowed so emergency alerts are never silently blocked.
-  const providedSecret = req.headers["x-crash-secret"];
-  const secretVerified =
-    !!providedSecret &&
-    typeof providedSecret === "string" &&
-    !!user.crashSecret &&
-    user.crashSecret === providedSecret;
-
-  if (providedSecret && !secretVerified) {
+  if (!user.crashSecret || user.crashSecret !== providedSecret) {
     req.log.warn({ userId }, "Crash alert rejected: invalid crash secret");
     res.status(403).json({
       error: "forbidden",
@@ -63,6 +67,8 @@ router.post("/crash-alert", async (req, res) => {
     });
     return;
   }
+
+  const secretVerified = true;
 
   if (!checkRateLimit(userId)) {
     res.status(429).json({

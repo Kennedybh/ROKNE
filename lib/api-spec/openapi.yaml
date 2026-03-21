@@ -236,20 +236,20 @@ paths:
       tags: [crash]
       summary: Trigger crash alert and notify ICE contacts
       description: |
-        Best-effort emergency alert dispatch to ICE contacts via SMS and voice call.
-        X-Crash-Secret is optional — if absent the alert is dispatched without verification
-        (safety-first). If provided and wrong → 403. Rate limited to 5 calls per 5 minutes.
+        Trigger crash alert and fan out SMS + voice call to ICE contacts.
+        Requires the X-Crash-Secret header (returned by /register and /login) to
+        prevent unauthorized callers from triggering alerts on behalf of a user.
+        Missing header → 401. Wrong secret → 403. Rate limited to 5 calls / 5 min.
       parameters:
         - name: X-Crash-Secret
           in: header
-          required: false
+          required: true
           schema:
             type: string
             format: uuid
           description: |
-            Optional crash secret returned by /register and /login. When present and correct,
-            the response includes secretVerified=true. When present and wrong → 403.
-            When absent the alert is still dispatched (best-effort safety path).
+            User's crash secret returned by /register and /login. Stored in the
+            client's auth context; always present in normal authenticated flow.
       requestBody:
         required: true
         content:
@@ -263,8 +263,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CrashAlertResponse"
+        "401":
+          description: X-Crash-Secret header missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: X-Crash-Secret provided but does not match stored secret
+          description: X-Crash-Secret does not match stored secret
           content:
             application/json:
               schema:
