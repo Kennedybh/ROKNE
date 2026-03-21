@@ -10,6 +10,7 @@ import { BystanderPortal } from "@/pages/BystanderPortal";
 import { Privacy } from "@/pages/Privacy";
 import { Terms } from "@/pages/Terms";
 import { RegisterVehicle } from "@/pages/RegisterVehicle";
+import { RegisterMedical } from "@/pages/RegisterMedical";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { Invite } from "@/pages/Invite";
 import { CrashOverlay } from "@/components/CrashOverlay";
@@ -98,6 +99,7 @@ function AppShell() {
       <Switch>
         <Route path="/register" component={Register} />
         <Route path="/register-vehicle" component={RegisterVehicle} />
+        <Route path="/register-medical" component={RegisterMedical} />
         <Route path="/emergency-contacts" component={EmergencyContacts} />
         <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />

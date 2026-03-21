@@ -9,6 +9,7 @@ export const vehiclesTable = pgTable("vehicles", {
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
   rokneId: uuid("rokne_id").notNull().defaultRandom(),
+  serialId: text("serial_id"),
   plateNumber: text("plate_number").notNull(),
   make: text("make").notNull(),
   model: text("model").notNull(),

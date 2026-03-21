@@ -33,6 +33,15 @@ function maskPhone(phone: string): string {
   return "****" + phone.slice(-4);
 }
 
+function generateSerialId(): string {
+  const digits = String(Math.floor(Math.random() * 100)).padStart(2, "0");
+  const alpha = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const letters = Array.from({ length: 3 }, () =>
+    alpha[Math.floor(Math.random() * alpha.length)]
+  ).join("");
+  return `RK-${digits}-${letters}`;
+}
+
 function encryptField(value: string): string {
   return Buffer.from(value).toString("base64");
 }
@@ -181,6 +190,7 @@ router.get("/:userId/vehicles", async (req, res) => {
     id: v.id,
     userId: v.userId,
     rokneId: v.rokneId,
+    serialId: v.serialId ?? null,
     plateNumber: v.plateNumber,
     make: v.make,
     model: v.model,
@@ -206,15 +216,18 @@ router.post("/:userId/vehicles", async (req, res) => {
   const { userId } = paramsParsed.data;
   const { plateNumber, make, model, color, year } = bodyParsed.data;
 
+  const serialId = generateSerialId();
+
   const [vehicle] = await db
     .insert(vehiclesTable)
-    .values({ userId, plateNumber, make, model, color, year })
+    .values({ userId, plateNumber, make: make ?? '', model: model ?? '', color: color ?? '', year, serialId })
     .returning();
 
   res.status(201).json({
     id: vehicle.id,
     userId: vehicle.userId,
     rokneId: vehicle.rokneId,
+    serialId: vehicle.serialId ?? null,
     plateNumber: vehicle.plateNumber,
     make: vehicle.make,
     model: vehicle.model,

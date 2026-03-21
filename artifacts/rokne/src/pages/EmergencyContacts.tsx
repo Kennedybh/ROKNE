@@ -50,7 +50,7 @@ const INPUT: React.CSSProperties = {
 };
 
 /* ── Step progress bar (shared with vehicle page) ─────────────────────── */
-const STEPS = ['Vehicle Info', 'Emergency Contacts', 'Get Tag'];
+const STEPS = ['Vehicle Info', 'Medical ID', 'ICE Contacts'];
 
 function StepBar({ current }: { current: 0 | 1 | 2 }) {
   return (
@@ -359,7 +359,7 @@ export function EmergencyContacts() {
         }, i * 900);
       });
 
-      navigate('/register-vehicle');
+      navigate('/');
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -399,7 +399,7 @@ export function EmergencyContacts() {
               <Shield size={22} color="#22D3EE" />
             </div>
             <div>
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '0.22em', color: '#22D3EE', textTransform: 'uppercase', margin: '0 0 4px' }}>Step 2 of 3 · Security Vault</p>
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '0.22em', color: '#22D3EE', textTransform: 'uppercase', margin: '0 0 4px' }}>Step 3 of 3 · Security Vault</p>
               <h1 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 26, color: '#E2E8F0', letterSpacing: '0.01em', margin: 0 }}>Emergency Contacts</h1>
             </div>
           </div>
@@ -410,7 +410,7 @@ export function EmergencyContacts() {
 
         {/* Step bar */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
-          <StepBar current={1} />
+          <StepBar current={2} />
         </motion.div>
 
         {/* Contact cards */}

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
 import { useGetUserVehicles } from '@workspace/api-client-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { QrCode, ScanLine, Plus, Car } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
+import { QrCode, ScanLine, Plus, Car, Download } from 'lucide-react';
+import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
 import { QRScanner } from '@/components/QRScanner';
 import { PrivacyChat } from '@/components/PrivacyChat';
@@ -22,12 +22,28 @@ const GLASS: React.CSSProperties = {
   borderRadius: 18,
 };
 
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
 function VehicleQRModal({ vehicle, onClose }: {
-  vehicle: { rokneId: string; plateNumber: string; make: string; model: string };
+  vehicle: { rokneId: string; serialId: string | null; plateNumber: string; make: string; model: string; color: string };
   onClose: () => void;
 }) {
   const tagUrl = `${window.location.origin}${BASE}/v/${vehicle.rokneId}`;
+  const displayId = vehicle.serialId ?? 'ROKNE TAG';
   const [copied, setCopied] = useState(false);
+  const qrRef = useRef<HTMLCanvasElement | null>(null);
   const { toast } = useToast();
 
   const copy = () => {
@@ -37,18 +53,96 @@ function VehicleQRModal({ vehicle, onClose }: {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownload = () => {
+    const W = 800, H = 1060;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+
+    ctx.fillStyle = '#0A0C10';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.globalAlpha = 0.025;
+    ctx.strokeStyle = '#C0C0C0';
+    ctx.lineWidth = 1;
+    for (let i = -H; i < W + H; i += 6) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(192,192,192,0.18)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 28, 28, W - 56, H - 56, 28);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(192,192,192,0.06)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, 38, 38, W - 76, H - 76, 22);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#D4D8E0';
+    ctx.font = 'bold 78px Montserrat, Arial';
+    ctx.letterSpacing = '14px';
+    ctx.fillText('ROKNE', W / 2, 148);
+
+    ctx.save();
+    const g1 = ctx.createLinearGradient(120, 0, W - 120, 0);
+    g1.addColorStop(0, 'transparent'); g1.addColorStop(0.5, 'rgba(192,192,192,0.3)'); g1.addColorStop(1, 'transparent');
+    ctx.strokeStyle = g1; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(120, 168); ctx.lineTo(W - 120, 168); ctx.stroke();
+    ctx.restore();
+
+    const srcCanvas = qrRef.current;
+    if (srcCanvas) {
+      const qrSize = 380, qrX = (W - qrSize) / 2, qrY = 196;
+      ctx.save();
+      ctx.shadowColor = 'rgba(192,192,192,0.1)'; ctx.shadowBlur = 20;
+      ctx.fillStyle = '#FFFFFF';
+      roundRect(ctx, qrX - 20, qrY - 20, qrSize + 40, qrSize + 40, 14);
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(srcCanvas, qrX, qrY, qrSize, qrSize);
+    }
+
+    ctx.fillStyle = '#D4D8E0';
+    ctx.font = 'bold 44px Montserrat, Arial';
+    ctx.letterSpacing = '10px';
+    ctx.fillText(displayId, W / 2, 664);
+
+    ctx.fillStyle = 'rgba(192,192,192,0.55)';
+    ctx.font = 'bold 22px Montserrat, Arial';
+    ctx.letterSpacing = '4px';
+    ctx.fillText(vehicle.plateNumber.toUpperCase(), W / 2, 700);
+
+    ctx.save();
+    const g2 = ctx.createLinearGradient(100, 0, W - 100, 0);
+    g2.addColorStop(0, 'transparent'); g2.addColorStop(0.5, 'rgba(192,192,192,0.14)'); g2.addColorStop(1, 'transparent');
+    ctx.strokeStyle = g2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(100, 730); ctx.lineTo(W - 100, 730); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(192,192,192,0.36)';
+    ctx.font = '500 18px Inter, Arial';
+    ctx.letterSpacing = '3.5px';
+    ctx.fillText('SECURE PRIVACY SHIELD  |  SCAN TO CONTACT', W / 2, 778);
+
+    const link = document.createElement('a');
+    link.download = `ROKNE-Tag-${displayId}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    toast({ title: 'Tag downloaded', description: `${displayId} print-ready tag saved.` });
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 200,
-        background: 'rgba(2,6,23,0.85)',
-        backdropFilter: 'blur(12px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 24,
-      }}
+      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(2,6,23,0.88)', backdropFilter: 'blur(14px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
       onClick={onClose}
     >
       <motion.div
@@ -56,50 +150,40 @@ function VehicleQRModal({ vehicle, onClose }: {
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.9, y: 20 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ ...GLASS, padding: 28, maxWidth: 340, width: '100%', textAlign: 'center' }}
+        style={{ ...GLASS, width: '100%', maxWidth: 360, padding: '28px 24px', textAlign: 'center' }}
       >
-        <p style={{ ...HEADING, fontSize: 11, letterSpacing: '0.2em', color: '#22D3EE', textTransform: 'uppercase', marginBottom: 6 }}>
-          ROKNE TAG
-        </p>
-        <p style={{ ...BODY, color: '#F8FAFC', fontWeight: 700, fontSize: 18, marginBottom: 4 }}>
-          {vehicle.plateNumber}
-        </p>
-        <p style={{ ...BODY, color: 'rgba(192,192,192,0.6)', fontSize: 12, marginBottom: 20 }}>
-          {vehicle.make} {vehicle.model}
-        </p>
-        <div style={{
-          background: '#fff', borderRadius: 12, padding: 16,
-          display: 'inline-block', marginBottom: 20,
-        }}>
-          <QRCodeSVG value={tagUrl} size={180} />
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 14px', borderRadius: 30, background: 'rgba(192,192,192,0.06)', border: '0.5px solid rgba(192,192,192,0.2)', marginBottom: 14 }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#22D3EE', boxShadow: '0 0 6px #22D3EE' }} />
+          <span style={{ ...HEADING, fontSize: 13, fontWeight: 800, letterSpacing: '0.18em', color: '#D4D8E0' }}>{displayId}</span>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            onClick={copy}
-            style={{
-              flex: 1, padding: '12px 0', borderRadius: 10,
-              background: copied ? 'rgba(34,197,94,0.15)' : 'rgba(34,211,238,0.1)',
-              border: `0.5px solid ${copied ? 'rgba(34,197,94,0.4)' : 'rgba(34,211,238,0.3)'}`,
-              color: copied ? '#22c55e' : '#22D3EE',
-              ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em',
-              cursor: 'pointer', textTransform: 'uppercase',
-            }}
-          >
-            {copied ? 'Copied!' : 'Copy Link'}
+
+        <p style={{ ...BODY, color: '#F8FAFC', fontWeight: 700, fontSize: 17, marginBottom: 2 }}>{vehicle.plateNumber}</p>
+        <p style={{ ...BODY, color: 'rgba(192,192,192,0.5)', fontSize: 12, marginBottom: 18 }}>{vehicle.make} {vehicle.model}</p>
+
+        <div style={{ background: '#fff', borderRadius: 12, padding: 14, display: 'inline-block', marginBottom: 6, border: '1px solid rgba(255,255,255,0.06)' }}>
+          <QRCodeSVG value={tagUrl} size={170} level="H" />
+        </div>
+
+        <div style={{ display: 'none' }}>
+          <QRCodeCanvas ref={qrRef as React.RefObject<HTMLCanvasElement>} value={tagUrl} size={380} level="H" bgColor="#FFFFFF" fgColor="#0A0C10" />
+        </div>
+
+        <p style={{ ...BODY, fontSize: 10, color: 'rgba(192,192,192,0.3)', letterSpacing: '0.04em', marginBottom: 18, wordBreak: 'break-all' }}>
+          {tagUrl.replace('https://', '')}
+        </p>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button onClick={handleDownload} style={{ width: '100%', padding: '13px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: '#D4D8E0', color: '#0A0C10', ...HEADING, fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Download size={14} /> Download Print-Ready Tag
           </button>
-          <button
-            onClick={onClose}
-            style={{
-              flex: 1, padding: '12px 0', borderRadius: 10,
-              background: 'rgba(192,192,192,0.06)',
-              border: '0.5px solid rgba(192,192,192,0.15)',
-              color: '#C0C0C0',
-              ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em',
-              cursor: 'pointer', textTransform: 'uppercase',
-            }}
-          >
-            Close
-          </button>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button onClick={copy} style={{ flex: 1, padding: '11px 0', borderRadius: 10, background: copied ? 'rgba(34,197,94,0.12)' : 'rgba(34,211,238,0.08)', border: `0.5px solid ${copied ? 'rgba(34,197,94,0.35)' : 'rgba(34,211,238,0.25)'}`, color: copied ? '#22c55e' : '#22D3EE', ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', cursor: 'pointer', textTransform: 'uppercase' }}>
+              {copied ? 'Copied!' : 'Copy Link'}
+            </button>
+            <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 10, background: 'rgba(192,192,192,0.05)', border: '0.5px solid rgba(192,192,192,0.12)', color: '#C0C0C0', ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', cursor: 'pointer', textTransform: 'uppercase' }}>
+              Close
+            </button>
+          </div>
         </div>
       </motion.div>
     </motion.div>
@@ -109,6 +193,7 @@ function VehicleQRModal({ vehicle, onClose }: {
 type VehicleRow = {
   id: string;
   rokneId: string;
+  serialId: string | null;
   plateNumber: string;
   make: string;
   model: string;
@@ -128,42 +213,35 @@ function VehicleCard({ vehicle, onQR }: { vehicle: VehicleRow; onQR: () => void 
         padding: '18px 20px',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <div style={{
-          width: 36, height: 36, borderRadius: 10,
-          background: 'rgba(34,211,238,0.08)',
-          border: '0.5px solid rgba(34,211,238,0.2)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
+      {/* Serial ID badge */}
+      {vehicle.serialId && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 10 }}>
+          <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#22D3EE', boxShadow: '0 0 4px #22D3EE', flexShrink: 0 }} />
+          <span style={{ ...HEADING, fontSize: 11, fontWeight: 800, letterSpacing: '0.16em', color: '#D4D8E0' }}>{vehicle.serialId}</span>
+        </div>
+      )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(34,211,238,0.08)', border: '0.5px solid rgba(34,211,238,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Car size={17} color="#22D3EE" />
         </div>
         <div>
-          <p style={{ ...BODY, fontWeight: 700, fontSize: 15, color: '#F8FAFC', margin: 0, fontFamily: 'monospace', letterSpacing: '0.1em' }}>
+          <p style={{ ...BODY, fontWeight: 700, fontSize: 15, color: '#F8FAFC', margin: 0, fontFamily: 'Montserrat, sans-serif', letterSpacing: '0.1em' }}>
             {vehicle.plateNumber}
           </p>
           <p style={{ ...BODY, fontSize: 11, color: 'rgba(192,192,192,0.45)', margin: 0 }}>
-            {vehicle.color} · {vehicle.year ?? '—'}
+            {vehicle.color} {vehicle.year ? `· ${vehicle.year}` : ''}
           </p>
         </div>
       </div>
-      <p style={{ ...BODY, fontSize: 12, color: 'rgba(148,163,184,0.6)', marginBottom: 14 }}>
+      <p style={{ ...BODY, fontSize: 12, color: 'rgba(148,163,184,0.5)', marginBottom: 14 }}>
         {vehicle.make} {vehicle.model}
       </p>
       <motion.button
         whileTap={{ scale: 0.97 }}
         onClick={onQR}
-        style={{
-          width: '100%', padding: '10px 0',
-          borderRadius: 10,
-          background: 'rgba(34,211,238,0.08)',
-          border: '0.5px solid rgba(34,211,238,0.25)',
-          color: '#22D3EE',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-          ...BODY, fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase',
-          cursor: 'pointer',
-        }}
+        style={{ width: '100%', padding: '10px 0', borderRadius: 10, background: 'rgba(34,211,238,0.08)', border: '0.5px solid rgba(34,211,238,0.25)', color: '#22D3EE', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, ...BODY, fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
       >
-        <QrCode size={13} /> View / Print QR Tag
+        <QrCode size={13} /> View Tag
       </motion.button>
     </motion.div>
   );
