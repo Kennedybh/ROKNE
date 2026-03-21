@@ -23,7 +23,7 @@ const TOTAL_STEPS = 5;
 
 export function Register() {
   const { setUserId, setCrashSecret } = useAuth();
-  const [, setLocation] = useLocation();
+  const [, navigate] = useLocation();
   const [step, setStep] = useState(1);
   const [localUserId, setLocalUserId] = useState<string>('');
   const [localCrashSecret, setLocalCrashSecret] = useState<string>('');
@@ -79,7 +79,7 @@ export function Register() {
         await updatePermissions({ userId: localUserId, data: permissions });
         setUserId(localUserId);
         if (localCrashSecret) setCrashSecret(localCrashSecret);
-        setLocation('/');
+        navigate('/');
       }
     } catch (error) {
       console.error('Step failed:', error);
@@ -352,6 +352,25 @@ export function Register() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <footer className="relative z-20 mt-auto pt-8 text-center">
+        <div className="flex justify-center gap-6">
+          <button
+            onClick={() => navigate('/privacy')}
+            className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4"
+          >
+            Privacy Policy
+          </button>
+          <span className="text-muted-foreground/30 text-xs">·</span>
+          <button
+            onClick={() => navigate('/terms')}
+            className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4"
+          >
+            Terms of Service
+          </button>
+        </div>
+        <p className="text-[10px] text-muted-foreground/40 mt-3">© 2026 ROKNE. All rights reserved.</p>
+      </footer>
     </div>
   );
 }

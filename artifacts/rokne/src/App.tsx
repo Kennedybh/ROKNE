@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from "@/store/auth-context";
 import { Register } from "@/pages/Register";
 import { Dashboard } from "@/pages/Dashboard";
 import { BystanderPortal } from "@/pages/BystanderPortal";
+import { Privacy } from "@/pages/Privacy";
+import { Terms } from "@/pages/Terms";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
@@ -24,7 +26,13 @@ function ProtectedRouter() {
   const [location, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!userId && location !== "/register" && !location.startsWith("/v/")) {
+    if (
+      !userId &&
+      location !== "/register" &&
+      location !== "/privacy" &&
+      location !== "/terms" &&
+      !location.startsWith("/v/")
+    ) {
       setLocation("/register");
     } else if (userId && location === "/register") {
       setLocation("/");
@@ -35,6 +43,8 @@ function ProtectedRouter() {
     <Switch>
       <Route path="/register" component={Register} />
       <Route path="/v/:rokneId" component={BystanderPortal} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
       <Route path="/" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>

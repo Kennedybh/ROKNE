@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/store/auth-context';
-import { useLocation } from 'wouter';
+import { useLocation, Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import {
   useGetUserProfile,
@@ -104,8 +104,16 @@ export function Dashboard() {
             </motion.div>
             <span className="font-black text-lg tracking-widest text-white">ROKNE</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <span className="text-xs font-mono text-primary/60 hidden sm:block">{profile.id.substring(0, 8)}…</span>
+            <div className="hidden sm:flex items-center gap-3 border-r border-white/10 pr-4 mr-0">
+              <Link href="/privacy" className="text-xs text-muted-foreground hover:text-white transition-colors">
+                Privacy
+              </Link>
+              <Link href="/terms" className="text-xs text-muted-foreground hover:text-white transition-colors">
+                Terms
+              </Link>
+            </div>
             <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground hover:text-white">
               <LogOut className="w-4 h-4 mr-2" />
               Disconnect
@@ -403,6 +411,20 @@ export function Dashboard() {
 
           </div>
         </div>
+
+        <footer className="mt-8 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-[11px] text-muted-foreground/40">© 2026 ROKNE Vehicle Privacy & Active Safety</p>
+          <div className="flex items-center gap-5">
+            <Link href="/privacy" className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            <span className="text-muted-foreground/30 text-xs">·</span>
+            <Link href="/terms" className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4">
+              Terms of Service
+            </Link>
+          </div>
+        </footer>
+
       </main>
     </div>
   );
