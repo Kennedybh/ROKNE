@@ -13,6 +13,7 @@ export const scanImagesTable = pgTable("scan_images", {
   lat: numeric("lat"),
   lon: numeric("lon"),
   accuracy: numeric("accuracy"),
+  sha256Hash: text("sha256_hash"),
   capturedAt: timestamp("captured_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

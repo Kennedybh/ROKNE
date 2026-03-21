@@ -180,6 +180,15 @@ export function BystanderPortal() {
         accuracy = pos.coords.accuracy;
       } catch { /* GPS not available */ }
 
+      /* Compute SHA-256 hash of the base64 image for court admissibility */
+      const base64only = imageData.replace(/^data:[^;]+;base64,/, "");
+      let sha256Hash: string | undefined;
+      try {
+        const rawBytes = Uint8Array.from(atob(base64only), c => c.charCodeAt(0));
+        const hashBuffer = await crypto.subtle.digest("SHA-256", rawBytes);
+        sha256Hash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch { /* non-fatal */ }
+
       /* Build EXIF-like metadata from available data */
       const exifData: Record<string, unknown> = {
         capturedVia: 'ROKNE Bystander Portal',
@@ -199,6 +208,7 @@ export function BystanderPortal() {
           exifData,
           lat, lon, accuracy,
           capturedAt: new Date().toISOString(),
+          sha256Hash,
         }),
       });
 

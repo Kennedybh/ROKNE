@@ -1,22 +1,25 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { scanImagesTable, usersTable, vehiclesTable } from "@workspace/db/schema";
+import { scanImagesTable } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { createHash } from "crypto";
 
 const router: IRouter = Router();
 
-/* ─── POST /api/scan-images — upload evidence photo with EXIF ────────────── */
+/* ─── POST /api/scan-images — upload evidence photo with EXIF + hash ────── */
 router.post("/scan-images", async (req, res) => {
   const {
     userId, vehicleId, rokneId,
     imageData, mimeType = "image/jpeg",
     exifData, lat, lon, accuracy, capturedAt,
+    sha256Hash,
   } = req.body as {
     userId?: string; vehicleId?: string; rokneId?: string;
     imageData: string; mimeType?: string;
     exifData?: Record<string, unknown>;
     lat?: number; lon?: number; accuracy?: number;
     capturedAt?: string;
+    sha256Hash?: string;
   };
 
   if (!imageData?.startsWith("data:")) {
@@ -24,11 +27,18 @@ router.post("/scan-images", async (req, res) => {
     return;
   }
 
-  /* Strip data URI prefix for storage — keep mime for reconstruction */
   const base64 = imageData.replace(/^data:[^;]+;base64,/, "");
   const approxBytes = Math.ceil(base64.length * 0.75);
   if (approxBytes > 4 * 1024 * 1024) {
     res.status(413).json({ error: "Image exceeds 4MB limit" });
+    return;
+  }
+
+  /* Server-side SHA-256 verification / generation */
+  const serverHash = createHash("sha256").update(base64).digest("hex");
+  /* If client sent a hash, verify it matches */
+  if (sha256Hash && sha256Hash !== serverHash) {
+    res.status(400).json({ error: "hash_mismatch", message: "Client hash does not match server-computed hash. Upload rejected." });
     return;
   }
 
@@ -42,10 +52,11 @@ router.post("/scan-images", async (req, res) => {
     lat: lat?.toString() ?? null,
     lon: lon?.toString() ?? null,
     accuracy: accuracy?.toString() ?? null,
+    sha256Hash: serverHash,
     capturedAt: capturedAt ? new Date(capturedAt) : new Date(),
   }).returning();
 
-  res.json({ id: img!.id, capturedAt: img!.capturedAt.toISOString() });
+  res.json({ id: img!.id, sha256Hash: serverHash, capturedAt: img!.capturedAt.toISOString() });
 });
 
 /* ─── GET /api/admin/scan-images/:userId — list images for case ─────────── */
@@ -63,6 +74,7 @@ router.get("/admin/scan-images/:userId", async (req, res) => {
       lat: scanImagesTable.lat,
       lon: scanImagesTable.lon,
       accuracy: scanImagesTable.accuracy,
+      sha256Hash: scanImagesTable.sha256Hash,
       capturedAt: scanImagesTable.capturedAt,
     })
     .from(scanImagesTable)
@@ -70,32 +82,31 @@ router.get("/admin/scan-images/:userId", async (req, res) => {
     .orderBy(desc(scanImagesTable.capturedAt))
     .limit(50);
 
-  res.json(images.map(i => ({
-    ...i,
-    capturedAt: i.capturedAt.toISOString(),
-  })));
+  res.json(images.map(i => ({ ...i, capturedAt: i.capturedAt.toISOString() })));
 });
 
-/* ─── GET /api/admin/scan-images/:userId/:imageId — full image with data ── */
+/* ─── GET /api/admin/scan-images/:userId/:imageId — full image + hash ───── */
 router.get("/admin/scan-images/:userId/:imageId", async (req, res) => {
   if (!req.isAuthenticated()) { res.status(401).json({ error: "unauthenticated" }); return; }
 
   const { imageId } = req.params;
-  const [img] = await db
-    .select()
-    .from(scanImagesTable)
-    .where(eq(scanImagesTable.id, imageId));
-
+  const [img] = await db.select().from(scanImagesTable).where(eq(scanImagesTable.id, imageId));
   if (!img) { res.status(404).json({ error: "not_found" }); return; }
 
-  const dataUri = `data:${img.mimeType};base64,${img.imageData}`;
+  /* Re-verify hash on read for tamper detection */
+  const { createHash: ch } = await import("crypto");
+  const verifiedHash = ch("sha256").update(img.imageData).digest("hex");
+  const hashIntact = verifiedHash === img.sha256Hash;
+
   res.json({
     id: img.id,
-    dataUri,
+    dataUri: `data:${img.mimeType};base64,${img.imageData}`,
     exifData: img.exifData,
     lat: img.lat,
     lon: img.lon,
     accuracy: img.accuracy,
+    sha256Hash: img.sha256Hash,
+    hashIntact,
     capturedAt: img.capturedAt.toISOString(),
   });
 });

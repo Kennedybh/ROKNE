@@ -8,6 +8,7 @@ import {
   Activity, ChevronRight, Loader2, X, Users, Key,
   Copy, Camera, Image, Cpu, Wifi, Navigation, ChevronDown,
   ChevronUp, MessageSquare, Zap, Radio, ShieldAlert,
+  Hash, Send, Globe, ScanSearch, UserCheck, Crosshair,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -26,8 +27,8 @@ interface CaseFile {
 }
 interface SearchResult { users: { id: string; name: string | null; email: string | null; status: string; deletedAt: string | null; createdAt: string }[]; vehicles: CaseVehicle[]; orders: CaseOrder[] }
 interface AuditLog { id: string; adminName: string | null; reason: string; targetQuery: string | null; ipAddress: string | null; createdAt: string }
-interface ScanImage { id: string; vehicleId: string | null; rokneId: string | null; mimeType: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; capturedAt: string }
-interface LeToken { token: string; expiresAt: string; subjectName: string | null }
+interface ScanImage { id: string; vehicleId: string | null; rokneId: string | null; mimeType: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; sha256Hash: string | null; capturedAt: string }
+interface LeToken { token: string; expiresAt: string; expiryHours: number; subjectName: string | null; caseNumber?: string; licensePlate?: string }
 
 /* ─── Event type config ─────────────────────────────────────────────────── */
 const EVENT_CONFIG: Record<string, { color: string; bg: string; border: string; icon: typeof Activity; label: string }> = {
@@ -92,7 +93,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string | null |
 }
 
 /* ─── Access Barrier ─────────────────────────────────────────────────────── */
-function AccessBarrier({ onGranted }: { onGranted: () => void }) {
+function AccessBarrier({ onGranted }: { onGranted: (passcode: string) => void }) {
   const [passcode, setPasscode] = useState("");
   const [reason, setReason] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -110,7 +111,7 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
         credentials: "include",
         body: JSON.stringify({ passcode, reason }),
       });
-      if (r.ok) { onGranted(); }
+      if (r.ok) { onGranted(passcode); }
       else {
         const e = await r.json();
         setError(e.message ?? "Access denied.");
@@ -464,11 +465,15 @@ function ForensicMetadataCard({ logs, scanEvents }: { logs: InteractionLog[]; sc
 }
 
 /* ─── LE Access Token Generator ──────────────────────────────────────────── */
-function LeTokenGenerator({ userId }: { userId: string }) {
+function LeTokenGenerator({ userId, licensePlate }: { userId: string; licensePlate?: string }) {
   const [token, setToken] = useState<LeToken | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedHash, setCopiedHash] = useState(false);
   const [error, setError] = useState("");
+  const [caseNumber, setCaseNumber] = useState("");
+  const [expiryHours, setExpiryHours] = useState<24 | 48>(24);
+  const [showForm, setShowForm] = useState(false);
 
   async function generate() {
     setLoading(true); setError("");
@@ -477,11 +482,11 @@ function LeTokenGenerator({ userId }: { userId: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: "{}",
+        body: JSON.stringify({ caseNumber: caseNumber.trim() || undefined, licensePlate, expiryHours }),
       });
       if (r.ok) {
-        const data = await r.json();
-        setToken(data);
+        setToken(await r.json());
+        setShowForm(false);
       } else {
         const e = await r.json();
         setError(e.error ?? "Failed to generate token.");
@@ -490,67 +495,108 @@ function LeTokenGenerator({ userId }: { userId: string }) {
     finally { setLoading(false); }
   }
 
-  const caseUrl = token
-    ? `${window.location.origin}${BASE}/api/legal/case/${token.token}`
-    : "";
+  const caseUrl = token ? `${window.location.origin}${BASE}/api/legal/case/${token.token}` : "";
 
   function copy() {
     if (!caseUrl) return;
-    navigator.clipboard.writeText(caseUrl).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    });
+    navigator.clipboard.writeText(caseUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); });
+  }
+  function copyToken() {
+    if (!token?.token) return;
+    navigator.clipboard.writeText(token.token).then(() => { setCopiedHash(true); setTimeout(() => setCopiedHash(false), 2500); });
   }
 
   return (
     <div className="mt-4 rounded-2xl overflow-hidden" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(79,70,229,0.3)" }}>
-      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: token ? "1px solid rgba(79,70,229,0.25)" : "none", background: "rgba(30,41,59,0.4)" }}>
+      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: showForm || token ? "1px solid rgba(79,70,229,0.25)" : "none", background: "rgba(30,41,59,0.4)" }}>
         <Key size={14} className="text-indigo-400" />
-        <span className="text-white font-semibold text-sm">Law Enforcement Access Token</span>
-        <span className="text-slate-500 text-xs ml-1">— 24h expiry · Read-only</span>
-        {!token && (
-          <button
-            onClick={generate}
-            disabled={loading}
-            className="ml-auto flex items-center gap-2 px-4 py-1.5 rounded-xl text-white text-xs font-bold transition-all"
-            style={{ background: loading ? "rgba(30,41,59,0.6)" : "linear-gradient(135deg, #3730a3, #4f46e5)", border: "1px solid rgba(99,102,241,0.5)", cursor: loading ? "not-allowed" : "pointer", boxShadow: loading ? "none" : "0 0 12px rgba(79,70,229,0.3)" }}
-          >
-            {loading ? <><Loader2 size={12} className="animate-spin" /> Generating…</> : <><Key size={12} /> Generate 24h Police Access Token</>}
+        <span className="text-white font-semibold text-sm">Law Enforcement Secure Access Portal</span>
+        <span className="text-slate-500 text-xs ml-1">— Read-only · Click-logged</span>
+        {!token && !showForm && (
+          <button onClick={() => setShowForm(true)} className="ml-auto flex items-center gap-2 px-4 py-1.5 rounded-xl text-white text-xs font-bold transition-all" style={{ background: "linear-gradient(135deg, #3730a3, #4f46e5)", border: "1px solid rgba(99,102,241,0.5)", cursor: "pointer", boxShadow: "0 0 12px rgba(79,70,229,0.3)" }}>
+            <Key size={12} /> Generate Access Key
           </button>
         )}
+        {token && <button onClick={() => setToken(null)} className="ml-auto text-slate-500 hover:text-slate-300"><X size={14} /></button>}
       </div>
 
-      {error && (
-        <div className="flex items-center gap-2 m-4 px-4 py-2.5 rounded-xl" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
-          <AlertTriangle size={13} className="text-red-400" />
-          <span className="text-red-300 text-xs">{error}</span>
+      {/* Configuration form */}
+      {showForm && !token && (
+        <div className="p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1.5">Case / Reference Number</label>
+              <input
+                type="text"
+                value={caseNumber}
+                onChange={e => setCaseNumber(e.target.value)}
+                placeholder="e.g. KW-2025-04471"
+                className="w-full rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-sm outline-none"
+                style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1.5">Link Expiry</label>
+              <div className="flex gap-2">
+                {([24, 48] as const).map(h => (
+                  <button key={h} onClick={() => setExpiryHours(h)} className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all" style={{ background: expiryHours === h ? "rgba(79,70,229,0.2)" : "rgba(15,23,42,0.6)", border: `1px solid ${expiryHours === h ? "rgba(99,102,241,0.6)" : "rgba(51,65,85,0.5)"}`, color: expiryHours === h ? "#818cf8" : "#64748b" }}>
+                    {h}h
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {error && (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
+              <AlertTriangle size={13} className="text-red-400" />
+              <span className="text-red-300 text-xs">{error}</span>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl text-slate-400 text-xs" style={{ background: "rgba(30,41,59,0.6)", border: "1px solid rgba(51,65,85,0.5)" }}>Cancel</button>
+            <button onClick={generate} disabled={loading} className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-white text-xs font-bold transition-all" style={{ background: loading ? "rgba(30,41,59,0.6)" : "linear-gradient(135deg, #3730a3, #4f46e5)", border: "1px solid rgba(99,102,241,0.5)", cursor: loading ? "not-allowed" : "pointer" }}>
+              {loading ? <><Loader2 size={12} className="animate-spin" /> Generating…</> : <><Globe size={12} /> Generate {expiryHours}h Police Access Link</>}
+            </button>
+          </div>
         </div>
       )}
 
+      {/* Generated token display */}
       {token && (
         <div className="p-5 space-y-4">
           <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
             <CheckCircle2 size={14} className="text-emerald-400 flex-shrink-0" />
-            <div>
-              <p className="text-emerald-300 text-xs font-bold">Access token generated</p>
-              <p className="text-slate-500 text-xs">Subject: <span className="text-slate-300">{token.subjectName ?? "Unknown"}</span> · {getTimeUntil(token.expiresAt)}</p>
+            <div className="flex-1">
+              <p className="text-emerald-300 text-xs font-bold">Access key generated · {getTimeUntil(token.expiresAt)}</p>
+              <p className="text-slate-500 text-xs">
+                {token.caseNumber && <span className="mr-2">Case #{token.caseNumber}</span>}
+                {token.subjectName && <span>Subject: <span className="text-slate-300">{token.subjectName}</span></span>}
+              </p>
             </div>
-            <button onClick={() => setToken(null)} className="ml-auto text-slate-500 hover:text-slate-300"><X size={14} /></button>
           </div>
 
+          {/* Token ID for reference */}
           <div>
-            <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Shareable Police URL (expires {fmtDate(token.expiresAt)})</p>
+            <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Unique Token ID</p>
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}>
+              <Hash size={12} className="text-indigo-400 flex-shrink-0" />
+              <span className="text-slate-400 text-xs font-mono flex-1 truncate">{token.token}</span>
+              <button onClick={copyToken} className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold flex-shrink-0" style={{ background: copiedHash ? "rgba(16,185,129,0.15)" : "rgba(79,70,229,0.12)", border: `1px solid ${copiedHash ? "rgba(16,185,129,0.3)" : "rgba(79,70,229,0.25)"}`, color: copiedHash ? "#34d399" : "#818cf8" }}>
+                {copiedHash ? <CheckCircle2 size={10} /> : <Copy size={10} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Shareable URL */}
+          <div>
+            <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Shareable Police URL — Expires {fmtDate(token.expiresAt)}</p>
             <div className="flex items-center gap-2 px-4 py-3 rounded-xl" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}>
               <span className="text-slate-400 text-xs font-mono flex-1 break-all">{caseUrl}</span>
-              <button
-                onClick={copy}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold flex-shrink-0 transition-all"
-                style={{ background: copied ? "rgba(16,185,129,0.15)" : "rgba(79,70,229,0.15)", border: `1px solid ${copied ? "rgba(16,185,129,0.3)" : "rgba(79,70,229,0.3)"}`, color: copied ? "#34d399" : "#818cf8" }}
-              >
+              <button onClick={copy} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold flex-shrink-0 transition-all" style={{ background: copied ? "rgba(16,185,129,0.15)" : "rgba(79,70,229,0.15)", border: `1px solid ${copied ? "rgba(16,185,129,0.3)" : "rgba(79,70,229,0.3)"}`, color: copied ? "#34d399" : "#818cf8" }}>
                 {copied ? <><CheckCircle2 size={11} /> Copied!</> : <><Copy size={11} /> Copy</>}
               </button>
             </div>
-            <p className="text-slate-600 text-xs mt-2">This URL grants read-only access to the case identity, vehicles, and interactions. Medical and emergency contact data are excluded.</p>
+            <p className="text-slate-600 text-xs mt-2">Every access is logged with the officer's IP address and user agent. Identity, vehicles, and interaction logs are included. Medical data is excluded.</p>
           </div>
         </div>
       )}
@@ -560,7 +606,7 @@ function LeTokenGenerator({ userId }: { userId: string }) {
 
 /* ─── Evidence Image Archive ─────────────────────────────────────────────── */
 function ImageArchive({ userId }: { userId: string }) {
-  const [selectedImage, setSelectedImage] = useState<{ id: string; dataUri: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; capturedAt: string } | null>(null);
+  const [selectedImage, setSelectedImage] = useState<{ id: string; dataUri: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; sha256Hash: string | null; hashIntact: boolean; capturedAt: string } | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const { data: images = [], isLoading } = useQuery<ScanImage[]>({
@@ -624,6 +670,12 @@ function ImageArchive({ userId }: { userId: string }) {
                     <Camera size={22} className="text-slate-600" />
                   </div>}
                 <div className="absolute bottom-0 inset-x-0 px-2 py-1.5" style={{ background: "linear-gradient(0deg, rgba(15,23,42,0.95) 0%, transparent 100%)" }}>
+                  {img.sha256Hash && (
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <Hash size={8} className="text-emerald-400" />
+                      <span className="text-emerald-400 text-xs font-bold" style={{ fontSize: 9 }}>SHA-256 ✓</span>
+                    </div>
+                  )}
                   {img.lat && img.lon && (
                     <div className="flex items-center gap-1 mb-0.5">
                       <Navigation size={9} className="text-emerald-400" />
@@ -668,6 +720,32 @@ function ImageArchive({ userId }: { userId: string }) {
                     <span className="text-slate-500 text-xs w-28 flex-shrink-0">Captured</span>
                     <span className="text-slate-200 text-xs font-mono">{fmtMs(selectedImage.capturedAt)}</span>
                   </div>
+
+                  {/* SHA-256 Watermark — court admissibility certificate */}
+                  <div className="mt-3 rounded-xl overflow-hidden" style={{ border: `1px solid ${selectedImage.hashIntact ? "rgba(16,185,129,0.35)" : "rgba(239,68,68,0.4)"}`, background: selectedImage.hashIntact ? "rgba(16,185,129,0.06)" : "rgba(239,68,68,0.08)" }}>
+                    <div className="flex items-center gap-2.5 px-4 py-2.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.25)" }}>
+                      <Hash size={13} className={selectedImage.hashIntact ? "text-emerald-400" : "text-red-400"} />
+                      <span className="text-xs font-bold" style={{ color: selectedImage.hashIntact ? "#34d399" : "#f87171" }}>
+                        {selectedImage.hashIntact ? "SHA-256 Verified — Evidence Intact" : "HASH MISMATCH — Possible Tampering"}
+                      </span>
+                      <span className="ml-auto text-xs text-slate-500">Court-admissible digital watermark</span>
+                    </div>
+                    {selectedImage.sha256Hash ? (
+                      <div className="flex items-center gap-3 px-4 py-3">
+                        <span className="text-xs font-mono break-all" style={{ color: selectedImage.hashIntact ? "#6ee7b7" : "#fca5a5" }}>{selectedImage.sha256Hash}</span>
+                        <button
+                          onClick={() => selectedImage.sha256Hash && navigator.clipboard.writeText(selectedImage.sha256Hash)}
+                          className="flex-shrink-0 p-1.5 rounded-lg transition-all"
+                          style={{ background: "rgba(51,65,85,0.4)", border: "1px solid rgba(71,85,105,0.5)" }}
+                        >
+                          <Copy size={10} className="text-slate-400" />
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="px-4 py-3 text-slate-600 text-xs italic">Hash not computed at upload time.</p>
+                    )}
+                  </div>
+
                   {selectedImage.exifData && Object.keys(selectedImage.exifData).length > 0 && (
                     <div className="rounded-xl px-4 py-3" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(51,65,85,0.5)" }}>
                       {Object.entries(selectedImage.exifData).slice(0, 20).map(([k, v]) => (
@@ -691,10 +769,373 @@ function ImageArchive({ userId }: { userId: string }) {
   );
 }
 
+/* ─── Incident Reconstruction Timeline (Gantt-style) ────────────────────── */
+interface GanttProps { interactionLogs: InteractionLog[]; scanHistory: ScanEvent[] }
+function IncidentGanttTimeline({ interactionLogs, scanHistory }: GanttProps) {
+  const EVENT_ROWS = ["sms", "call", "crash", "bystander", "broadcast", "admin"] as const;
+
+  const now = new Date();
+  const minus2h = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  const toISO = (d: Date) => d.toISOString().slice(0, 16);
+
+  const [fromDT, setFromDT] = useState(toISO(minus2h));
+  const [toDT, setToDT] = useState(toISO(now));
+  const [plotted, setPlotted] = useState(false);
+  const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
+
+  // Merge all events
+  const allEvents = [
+    ...interactionLogs.map(l => ({ id: `il-${l.id}`, type: l.type as string, ts: l.createdAt, label: l.type.toUpperCase(), detail: (l as Record<string, unknown>).message as string | null ?? "" })),
+    ...scanHistory.map(s => ({ id: `sh-${s.id}`, type: s.type as string || "bystander", ts: s.scannedAt, label: "QR SCAN", detail: `${s.scannerLocation?.city ?? ""} ${s.scannerLocation?.country ?? ""}`.trim() || "Location unknown" })),
+  ];
+
+  const windowStart = new Date(fromDT).getTime();
+  const windowEnd = new Date(toDT).getTime();
+  const duration = Math.max(windowEnd - windowStart, 1);
+
+  const filteredEvents = allEvents.filter(e => {
+    const t = new Date(e.ts).getTime();
+    return t >= windowStart && t <= windowEnd;
+  });
+
+  const eventsForRow = (row: string) => filteredEvents.filter(e => {
+    if (row === "bystander") return e.type === "bystander" || e.label === "QR SCAN";
+    return e.type === row;
+  });
+
+  return (
+    <div className="mt-6 rounded-2xl overflow-hidden" style={{ background: "rgba(15,23,42,0.55)", border: "1px solid rgba(51,65,85,0.6)" }}>
+      {/* Header */}
+      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.4)", background: "rgba(30,41,59,0.4)" }}>
+        <Activity size={14} className="text-indigo-400" />
+        <span className="text-white font-semibold text-sm">Incident Reconstruction Timeline</span>
+        <span className="text-slate-500 text-xs ml-1">— Gantt view · ms-precise</span>
+      </div>
+
+      {/* Time window controls */}
+      <div className="px-5 py-4 flex flex-wrap items-end gap-3" style={{ borderBottom: "1px solid rgba(51,65,85,0.3)" }}>
+        <div>
+          <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1">From</label>
+          <input
+            type="datetime-local"
+            value={fromDT}
+            onChange={e => setFromDT(e.target.value)}
+            className="rounded-xl px-3 py-2 text-white text-xs outline-none"
+            style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", colorScheme: "dark" }}
+          />
+        </div>
+        <div>
+          <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1">To</label>
+          <input
+            type="datetime-local"
+            value={toDT}
+            onChange={e => setToDT(e.target.value)}
+            className="rounded-xl px-3 py-2 text-white text-xs outline-none"
+            style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", colorScheme: "dark" }}
+          />
+        </div>
+        <button onClick={() => setPlotted(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: "linear-gradient(135deg, #3730a3, #4f46e5)", border: "1px solid rgba(99,102,241,0.5)" }}>
+          <ScanSearch size={12} /> Plot Timeline
+        </button>
+        {filteredEvents.length > 0 && (
+          <span className="text-emerald-400 text-xs ml-auto">{filteredEvents.length} event{filteredEvents.length !== 1 ? "s" : ""} in window</span>
+        )}
+      </div>
+
+      {/* Gantt chart */}
+      {plotted && (
+        <div className="p-5">
+          {filteredEvents.length === 0 ? (
+            <p className="text-slate-600 text-sm text-center py-8">No events found in the selected time window.</p>
+          ) : (
+            <div className="space-y-2">
+              {/* Time axis labels */}
+              <div className="ml-24 flex justify-between mb-3">
+                <span className="text-slate-600 text-xs font-mono">{new Date(windowStart).toLocaleTimeString()}</span>
+                <span className="text-slate-600 text-xs font-mono">{new Date(windowEnd).toLocaleTimeString()}</span>
+              </div>
+
+              {EVENT_ROWS.map(row => {
+                const cfg = EVENT_CONFIG[row];
+                const rowEvents = eventsForRow(row);
+                return (
+                  <div key={row} className="flex items-center gap-3">
+                    {/* Row label */}
+                    <div className="flex items-center gap-1.5 w-24 flex-shrink-0">
+                      <cfg.icon size={11} style={{ color: cfg.color }} />
+                      <span className="text-xs font-mono truncate" style={{ color: cfg.color }}>{cfg.label.split(" ")[0]}</span>
+                    </div>
+                    {/* Timeline track */}
+                    <div className="relative flex-1 rounded-full h-6" style={{ background: "rgba(15,23,42,0.8)", border: "1px solid rgba(51,65,85,0.5)" }}>
+                      {rowEvents.length === 0 ? (
+                        <div className="absolute inset-0 flex items-center px-3">
+                          <span className="text-slate-700 text-xs">—</span>
+                        </div>
+                      ) : (
+                        rowEvents.map(ev => {
+                          const xPct = ((new Date(ev.ts).getTime() - windowStart) / duration) * 100;
+                          return (
+                            <div
+                              key={ev.id}
+                              onMouseEnter={() => setHoveredEvent(ev.id)}
+                              onMouseLeave={() => setHoveredEvent(null)}
+                              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full cursor-pointer transition-transform hover:scale-150"
+                              style={{ left: `${Math.min(Math.max(xPct, 1), 99)}%`, background: cfg.color, boxShadow: hoveredEvent === ev.id ? `0 0 8px ${cfg.color}` : "none" }}
+                            />
+                          );
+                        })
+                      )}
+                    </div>
+                    {/* Count badge */}
+                    <span className="text-xs w-5 text-right flex-shrink-0" style={{ color: rowEvents.length > 0 ? cfg.color : "#334155" }}>
+                      {rowEvents.length > 0 ? rowEvents.length : "–"}
+                    </span>
+                  </div>
+                );
+              })}
+
+              {/* Hovered event tooltip */}
+              {hoveredEvent && (() => {
+                const ev = filteredEvents.find(e => e.id === hoveredEvent);
+                if (!ev) return null;
+                const cfg = EVENT_CONFIG[ev.type] ?? EVENT_CONFIG.bystander;
+                return (
+                  <div className="mt-4 flex items-start gap-3 px-4 py-3 rounded-xl" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                    <cfg.icon size={13} style={{ color: cfg.color }} className="mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold" style={{ color: cfg.color }}>{ev.label}</p>
+                      <p className="text-slate-400 text-xs mt-0.5">{fmtMs(ev.ts)}</p>
+                      {ev.detail && <p className="text-slate-500 text-xs mt-0.5">{ev.detail}</p>}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!plotted && (
+        <p className="text-slate-600 text-xs text-center py-6">Set a time window above and click "Plot Timeline" to reconstruct the incident chronology.</p>
+      )}
+    </div>
+  );
+}
+
+/* ─── Guardian Network Search ────────────────────────────────────────────── */
+interface GuardianHit {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  distanceMeters: number;
+  hitCount: number;
+  firstSeen: string;
+  lastSeen: string;
+  phone?: string | null;
+}
+
+function GuardianSearch({ passcode }: { passcode: string }) {
+  const now = new Date();
+  const minus1h = new Date(now.getTime() - 60 * 60 * 1000);
+  const toISO = (d: Date) => d.toISOString().slice(0, 16);
+
+  const [centerLat, setCenterLat] = useState("");
+  const [centerLon, setCenterLon] = useState("");
+  const [radius, setRadius] = useState("500");
+  const [fromDT, setFromDT] = useState(toISO(minus1h));
+  const [toDT, setToDT] = useState(toISO(now));
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState<GuardianHit[] | null>(null);
+  const [error, setError] = useState("");
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [alertMsg, setAlertMsg] = useState("You were in the vicinity of a vehicle incident. Please contact authorities if you witnessed anything unusual.");
+  const [alertLoading, setAlertLoading] = useState(false);
+  const [alertResult, setAlertResult] = useState<{ sent: number; failed: number } | null>(null);
+
+  function useGPS() {
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setCenterLat(pos.coords.latitude.toString());
+        setCenterLon(pos.coords.longitude.toString());
+        setGpsLoading(false);
+      },
+      () => { setError("GPS not available."); setGpsLoading(false); },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  }
+
+  async function search() {
+    if (!centerLat || !centerLon) { setError("Enter GPS coordinates or use current location."); return; }
+    setLoading(true); setError(""); setResults(null); setSelected(new Set()); setAlertResult(null);
+    try {
+      const r = await fetch(`${BASE}/api/admin/confidential/guardian-search`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-confidential-passcode": passcode },
+        credentials: "include",
+        body: JSON.stringify({
+          centerLat: parseFloat(centerLat),
+          centerLon: parseFloat(centerLon),
+          radiusMeters: parseInt(radius),
+          fromTime: new Date(fromDT).toISOString(),
+          toTime: new Date(toDT).toISOString(),
+        }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        setResults(d.results ?? []);
+      } else {
+        const e = await r.json();
+        setError(e.error ?? "Search failed.");
+      }
+    } catch { setError("Network error."); }
+    finally { setLoading(false); }
+  }
+
+  function toggleSelect(id: string) {
+    setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+
+  async function sendAlert() {
+    if (selected.size === 0 || !alertMsg.trim()) return;
+    setAlertLoading(true); setAlertResult(null);
+    try {
+      const r = await fetch(`${BASE}/api/admin/confidential/guardian-alert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-confidential-passcode": passcode },
+        credentials: "include",
+        body: JSON.stringify({ userIds: Array.from(selected), message: alertMsg.trim() }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        setAlertResult({ sent: d.sent ?? 0, failed: d.failed ?? 0 });
+        setSelected(new Set());
+      } else setError("Failed to send alert.");
+    } catch { setError("Alert network error."); }
+    finally { setAlertLoading(false); }
+  }
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(15,23,42,0.55)", border: "1px solid rgba(51,65,85,0.6)" }}>
+      {/* Header */}
+      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.4)", background: "rgba(30,41,59,0.4)" }}>
+        <Globe size={14} className="text-cyan-400" />
+        <span className="text-white font-semibold text-sm">Guardian Network Proximity Search</span>
+        <span className="text-slate-500 text-xs ml-1">— Haversine · SMS-enabled</span>
+      </div>
+
+      {/* Search form */}
+      <div className="p-5 space-y-4">
+        {/* GPS row */}
+        <div>
+          <label className="block text-slate-500 text-xs uppercase tracking-widest mb-2">Incident GPS Coordinates</label>
+          <div className="flex gap-2 flex-wrap items-center">
+            <input placeholder="Latitude" value={centerLat} onChange={e => setCenterLat(e.target.value)} className="rounded-xl px-3 py-2 text-white text-xs outline-none w-32" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }} />
+            <input placeholder="Longitude" value={centerLon} onChange={e => setCenterLon(e.target.value)} className="rounded-xl px-3 py-2 text-white text-xs outline-none w-32" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }} />
+            <button onClick={useGPS} disabled={gpsLoading} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: "rgba(6,182,212,0.12)", border: "1px solid rgba(6,182,212,0.3)", color: "#22d3ee" }}>
+              {gpsLoading ? <Loader2 size={11} className="animate-spin" /> : <Crosshair size={11} />} Use My GPS
+            </button>
+          </div>
+        </div>
+
+        {/* Radius + time window */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1.5">Search Radius</label>
+            <select value={radius} onChange={e => setRadius(e.target.value)} className="w-full rounded-xl px-3 py-2 text-white text-xs outline-none" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}>
+              {[["100", "100 m"], ["250", "250 m"], ["500", "500 m"], ["1000", "1 km"], ["2000", "2 km"]].map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1.5">From</label>
+            <input type="datetime-local" value={fromDT} onChange={e => setFromDT(e.target.value)} className="w-full rounded-xl px-3 py-2 text-white text-xs outline-none" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", colorScheme: "dark" }} />
+          </div>
+          <div>
+            <label className="block text-slate-500 text-xs uppercase tracking-widest mb-1.5">To</label>
+            <input type="datetime-local" value={toDT} onChange={e => setToDT(e.target.value)} className="w-full rounded-xl px-3 py-2 text-white text-xs outline-none" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", colorScheme: "dark" }} />
+          </div>
+        </div>
+
+        {error && (
+          <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
+            <AlertTriangle size={13} className="text-red-400" />
+            <span className="text-red-300 text-xs">{error}</span>
+          </div>
+        )}
+
+        <button onClick={search} disabled={loading} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-sm font-bold transition-all" style={{ background: loading ? "rgba(30,41,59,0.6)" : "linear-gradient(135deg, #0e7490, #0891b2)", border: "1px solid rgba(6,182,212,0.4)", cursor: loading ? "not-allowed" : "pointer" }}>
+          {loading ? <><Loader2 size={14} className="animate-spin" /> Searching…</> : <><Search size={14} /> Search Guardian Network</>}
+        </button>
+      </div>
+
+      {/* Results */}
+      {results !== null && (
+        <div style={{ borderTop: "1px solid rgba(51,65,85,0.5)" }}>
+          <div className="px-5 py-3 flex items-center gap-2">
+            <UserCheck size={13} className="text-cyan-400" />
+            <span className="text-white text-sm font-semibold">{results.length} Guardian{results.length !== 1 ? "s" : ""} Found</span>
+            {results.length > 0 && <span className="text-slate-500 text-xs ml-2">within {parseInt(radius) >= 1000 ? `${parseInt(radius)/1000}km` : `${radius}m`}</span>}
+          </div>
+
+          {results.length === 0 ? (
+            <p className="text-slate-600 text-sm text-center py-8 px-5">No ROKNE users detected in the specified area during the time window.</p>
+          ) : (
+            <div className="px-5 pb-3 space-y-2">
+              {results.map(hit => (
+                <div key={hit.userId} onClick={() => toggleSelect(hit.userId)} className="flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all" style={{ background: selected.has(hit.userId) ? "rgba(6,182,212,0.12)" : "rgba(15,23,42,0.6)", border: `1px solid ${selected.has(hit.userId) ? "rgba(6,182,212,0.4)" : "rgba(51,65,85,0.5)"}` }}>
+                  <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: selected.has(hit.userId) ? "#0891b2" : "rgba(51,65,85,0.6)", border: `1px solid ${selected.has(hit.userId) ? "#0891b2" : "rgba(71,85,105,0.5)"}` }}>
+                    {selected.has(hit.userId) && <CheckCircle2 size={11} className="text-white" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white text-xs font-semibold truncate">{hit.name ?? "Anonymous Guardian"}</p>
+                    <p className="text-slate-500 text-xs truncate">{hit.email ?? "No email"}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0 space-y-0.5">
+                    <p className="text-cyan-400 text-xs font-mono">{Math.round(hit.distanceMeters)}m away</p>
+                    <p className="text-slate-500 text-xs">{hit.hitCount} event{hit.hitCount !== 1 ? "s" : ""}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Alert composer */}
+          {selected.size > 0 && (
+            <div className="mx-5 mb-5 rounded-xl overflow-hidden" style={{ border: "1px solid rgba(6,182,212,0.3)", background: "rgba(6,182,212,0.05)" }}>
+              <div className="flex items-center gap-2 px-4 py-2.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.4)" }}>
+                <Send size={12} className="text-cyan-400" />
+                <span className="text-cyan-300 text-xs font-bold">Send Guardian Alert — {selected.size} selected</span>
+              </div>
+              <div className="p-4 space-y-3">
+                <textarea value={alertMsg} onChange={e => setAlertMsg(e.target.value)} rows={3} className="w-full rounded-xl px-3 py-2.5 text-white text-xs outline-none resize-none" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }} />
+                {alertResult && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: alertResult.failed > 0 ? "rgba(245,158,11,0.1)" : "rgba(16,185,129,0.1)", border: `1px solid ${alertResult.failed > 0 ? "rgba(245,158,11,0.3)" : "rgba(16,185,129,0.3)"}` }}>
+                    <CheckCircle2 size={12} className={alertResult.failed > 0 ? "text-amber-400" : "text-emerald-400"} />
+                    <span className="text-xs" style={{ color: alertResult.failed > 0 ? "#fbbf24" : "#34d399" }}>
+                      {alertResult.sent} sent · {alertResult.failed} failed
+                    </span>
+                  </div>
+                )}
+                <button onClick={sendAlert} disabled={alertLoading || !alertMsg.trim()} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-xs font-bold" style={{ background: alertLoading ? "rgba(30,41,59,0.6)" : "linear-gradient(135deg, #0e7490, #0891b2)", border: "1px solid rgba(6,182,212,0.4)", cursor: alertLoading ? "not-allowed" : "pointer" }}>
+                  {alertLoading ? <><Loader2 size={11} className="animate-spin" /> Sending…</> : <><Send size={11} /> Dispatch SMS Alert</>}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ─── Main Component ─────────────────────────────────────────────────────── */
 export function Confidential() {
   const [, navigate] = useLocation();
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [grantedPasscode, setGrantedPasscode] = useState("");
   const [searchQ, setSearchQ] = useState("");
   const [searchReason, setSearchReason] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
@@ -762,7 +1203,7 @@ export function Confidential() {
             <ArrowLeft size={14} /> Back to Admin
           </button>
         </div>
-        <AccessBarrier onGranted={() => setIsAuthorized(true)} />
+        <AccessBarrier onGranted={(pc) => { setIsAuthorized(true); setGrantedPasscode(pc); }} />
       </div>
     );
   }
@@ -984,7 +1425,7 @@ export function Confidential() {
               </div>
 
               {/* LE Access Token Generator */}
-              <LeTokenGenerator userId={activeCase.user.id} />
+              <LeTokenGenerator userId={activeCase.user.id} licensePlate={activeCase.vehicles?.[0]?.licensePlate ?? undefined} />
             </div>
 
             {/* Case data grid */}
@@ -1084,8 +1525,20 @@ export function Confidential() {
               <ForensicTimeline logs={activeCase.interactionLogs} scanEvents={activeCase.scanHistory} />
             </Section>
 
+            {/* Incident Reconstruction Gantt Timeline */}
+            <IncidentGanttTimeline interactionLogs={activeCase.interactionLogs} scanHistory={activeCase.scanHistory} />
+
             {/* Evidence Photo Archive */}
             {activeCaseUserId && <ImageArchive userId={activeCaseUserId} />}
+
+            {/* Guardian Network Proximity Search */}
+            <div className="mt-6">
+              <div className="flex items-center gap-2 mb-3">
+                <Globe size={14} className="text-cyan-400" />
+                <span className="text-white font-semibold text-sm">Guardian Network Proximity Intelligence</span>
+              </div>
+              <GuardianSearch passcode={grantedPasscode} />
+            </div>
           </div>
         )}
 
