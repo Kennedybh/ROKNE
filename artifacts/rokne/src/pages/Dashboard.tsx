@@ -262,8 +262,8 @@ export function Dashboard() {
 
   const isGuardianActive = !!(userId && crashSecret);
 
-  const { data: vehiclesEnvelope } = useGetUserVehicles(userId || '');
-  const vehicles: VehicleRow[] = (vehiclesEnvelope as any)?.vehicles ?? [];
+  const { data: vehiclesData } = useGetUserVehicles(userId || '');
+  const vehicles: VehicleRow[] = (vehiclesData as unknown as VehicleRow[]) ?? [];
 
   useEffect(() => {
     const key = `rokne_welcomed_${userId}`;
