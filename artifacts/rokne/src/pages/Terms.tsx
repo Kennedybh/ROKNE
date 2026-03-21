@@ -1,139 +1,261 @@
 import React from 'react';
 import { useLocation } from 'wouter';
 import { motion } from 'framer-motion';
-import { Shield, AlertTriangle, Battery, Ban, FileText, ArrowLeft, CheckCircle } from 'lucide-react';
-import { GlassCard } from '@/components/ui/glass-card';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, AlertTriangle, Smartphone, Bell, Ban } from 'lucide-react';
 
-const sections = [
+const SECTIONS = [
   {
+    number: '01',
     icon: AlertTriangle,
-    color: 'text-amber-400',
-    bg: 'bg-amber-400/10',
-    border: 'border-amber-400/20',
-    title: 'Safety Disclaimer',
-    content: [
-      'ROKNE\'s Kinetic Guardian system uses advanced kinetic sensors, GPS telemetry, and accelerometer data to detect high-impact events consistent with a vehicular collision. However, ROKNE is a secondary safety tool and is not a replacement for professional emergency services, factory-installed vehicle safety systems, or emergency response infrastructure.',
-      'Always call 911 (or your local emergency number) in any life-threatening situation. ROKNE is designed to complement — not substitute — immediate emergency response. Detection accuracy depends on device placement, sensor availability, battery level, and network connectivity. ROKNE makes no guarantee of detection in all crash scenarios.',
-    ],
+    title: 'Nature of Service',
+    body: 'ROKNE is a supplemental safety and privacy tool. It is not a replacement for professional emergency services (911/999), vehicle-integrated safety systems, or cautious driving. Always contact emergency services directly in any life-threatening situation.',
   },
   {
-    icon: Battery,
-    color: 'text-cyan-400',
-    bg: 'bg-cyan-400/10',
-    border: 'border-cyan-400/20',
-    title: 'User Responsibility',
-    content: [
-      'For ROKNE to function correctly, your device must maintain sufficient battery charge and an active cellular or Wi-Fi data connection during vehicle operation. ROKNE accepts no liability for failed alert delivery resulting from a depleted battery, loss of connectivity, airplane mode, or any other user- or carrier-controlled condition that prevents communication.',
-      'You are solely responsible for ensuring your Emergency Contacts are current, reachable, and informed of their role. ROKNE will attempt to notify listed contacts in the event of a detected impact, but cannot guarantee successful delivery if contact information is invalid, phone numbers are unreachable, or carriers block messages.',
-    ],
+    number: '02',
+    icon: Smartphone,
+    title: 'System Requirements',
+    body: 'For Kinetic Guardian (Crash Detection) to function, the user must grant "Always Allow" location permissions and ensure the device has sufficient battery and cellular data. ROKNE accepts no liability for alert failures resulting from device or network conditions outside its control.',
   },
   {
+    number: '03',
+    icon: Bell,
+    title: 'No Guarantee of Response',
+    body: 'While ROKNE attempts to notify your emergency contacts during an accident, we cannot guarantee the delivery of SMS or the responsiveness of third parties. Contact availability, carrier routing, and network conditions are outside of ROKNE\'s control.',
+  },
+  {
+    number: '04',
     icon: Ban,
-    color: 'text-rose-400',
-    bg: 'bg-rose-400/10',
-    border: 'border-rose-400/20',
-    title: 'Abuse Policy',
-    content: [
-      'The ROKNE Bystander "Ping" system is designed exclusively for good-faith, non-emergency communication with vehicle owners — for example, notifying a driver of a parking situation or verifying a parked vehicle\'s status.',
-      'Any use of the Ping system to harass, intimidate, threaten, stalk, or send unsolicited repeated messages to a vehicle owner is strictly prohibited. Violations will result in an immediate, permanent ban of the offending account or device with no appeal. ROKNE reserves the right to report egregious abuse to law enforcement.',
-    ],
-  },
-  {
-    icon: FileText,
-    color: 'text-slate-400',
-    bg: 'bg-slate-400/10',
-    border: 'border-slate-400/20',
-    title: 'Governing Terms',
-    content: [
-      'By registering an account and using the ROKNE platform, you agree to these Terms of Service in their entirety. ROKNE reserves the right to modify these terms at any time. Continued use of the platform after changes constitutes acceptance of the revised terms.',
-      'These terms are governed by the laws of the jurisdiction in which ROKNE operates. For questions, disputes, or account issues, contact legal@rokne.com. These terms were last updated in March 2026.',
-    ],
+    title: 'Community Conduct',
+    body: 'Users agree not to use the Bystander Portal to harass or spam vehicle owners. Abuse of the "Report" or "Masked Call" features will result in an immediate permanent ban. ROKNE reserves the right to report egregious violations to law enforcement.',
   },
 ];
 
 export function Terms() {
-  const [, setLocation] = useLocation();
+  const [, navigate] = useLocation();
 
   return (
-    <div className="min-h-screen pb-24 relative z-10">
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] rounded-full opacity-5"
-          style={{ background: 'radial-gradient(ellipse, #06B6D4 0%, transparent 70%)' }} />
-        <div className="absolute bottom-1/4 right-0 w-[400px] h-[400px] rounded-full opacity-4"
-          style={{ background: 'radial-gradient(ellipse, #06B6D4 0%, transparent 70%)' }} />
-        <div className="absolute inset-0"
-          style={{ backgroundImage: 'linear-gradient(rgba(6,182,212,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.03) 1px, transparent 1px)', backgroundSize: '50px 50px' }} />
-      </div>
+    <div
+      className="min-h-screen"
+      style={{ background: '#020617' }}
+    >
+      {/* Nav */}
+      <nav
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          background: 'rgba(2,6,23,0.85)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderBottom: '0.5px solid rgba(255,255,255,0.07)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 760,
+            margin: '0 auto',
+            padding: '0 24px',
+            height: 56,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+          }}
+        >
+          <button
+            onClick={() => navigate('/register')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              background: 'none',
+              border: '0.5px solid rgba(255,255,255,0.12)',
+              borderRadius: 8,
+              padding: '6px 14px',
+              cursor: 'pointer',
+              color: '#94A3B8',
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 13,
+              transition: 'color 0.15s ease',
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = '#E2E8F0'; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = '#94A3B8'; }}
+          >
+            <ArrowLeft size={14} />
+            Back to Register
+          </button>
 
-      <nav className="border-b border-white/5 bg-[#0F172A]/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => setLocation(-1 as never)} className="text-muted-foreground hover:text-white">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <Shield className="w-3.5 h-3.5 text-primary" />
-            </div>
-            <span className="font-black tracking-widest text-white text-sm">ROKNE</span>
-          </div>
+          <span
+            style={{
+              fontFamily: 'Montserrat, sans-serif',
+              fontWeight: 800,
+              fontSize: 15,
+              letterSpacing: '0.14em',
+              color: '#E2E8F0',
+            }}
+          >
+            ROKNE
+          </span>
         </div>
       </nav>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 mt-10 space-y-6">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <div className="flex items-center gap-3 mb-2">
-            <CheckCircle className="w-5 h-5 text-primary" />
-            <span className="text-primary text-xs font-bold tracking-[0.3em] uppercase">Legal</span>
-          </div>
-          <h1 className="text-4xl font-black text-white mb-3 tracking-tight">Terms of Service</h1>
-          <p className="text-slate-400 text-sm leading-relaxed">
-            Effective Date: January 1, 2025 · Last Updated: March 2026
+      {/* Content */}
+      <main style={{ maxWidth: 760, margin: '0 auto', padding: '48px 24px 80px' }}>
+
+        {/* Page title */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          style={{ marginBottom: 48 }}
+        >
+          <p
+            style={{
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: '0.22em',
+              color: '#22D3EE',
+              textTransform: 'uppercase',
+              marginBottom: 12,
+            }}
+          >
+            Legal · Terms
           </p>
-          <p className="text-slate-400 text-sm leading-relaxed mt-2">
-            Please read these terms carefully before using the ROKNE platform. By creating an account, you acknowledge and agree to these terms.
+          <h1
+            style={{
+              fontFamily: 'Montserrat, sans-serif',
+              fontWeight: 800,
+              fontSize: 36,
+              color: '#E2E8F0',
+              letterSpacing: '-0.01em',
+              marginBottom: 14,
+            }}
+          >
+            ROKNE Terms of Service
+          </h1>
+          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: '#64748B', lineHeight: 1.7 }}>
+            Effective January 1, 2025 · Last updated March 2026
+          </p>
+          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: '#94A3B8', lineHeight: 1.8, marginTop: 10 }}>
+            Please read these terms carefully before using the ROKNE platform. By creating an account, you acknowledge and agree to all terms stated here.
           </p>
         </motion.div>
 
-        {sections.map((section, i) => {
-          const Icon = section.icon;
-          return (
-            <motion.div
-              key={section.title}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-            >
-              <GlassCard>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className={`p-2 rounded-lg ${section.bg} border ${section.border}`}>
-                    <Icon className={`w-5 h-5 ${section.color}`} />
+        {/* Sections */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {SECTIONS.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <motion.div
+                key={s.number}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.08 + i * 0.07 }}
+                style={{
+                  background: 'rgba(15,23,42,0.65)',
+                  backdropFilter: 'blur(12px)',
+                  WebkitBackdropFilter: 'blur(12px)',
+                  border: '0.5px solid rgba(255,255,255,0.08)',
+                  borderRadius: 14,
+                  padding: '28px 32px',
+                  display: 'flex',
+                  gap: 24,
+                }}
+              >
+                {/* Number + icon column */}
+                <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                  <span
+                    style={{
+                      fontFamily: 'Montserrat, sans-serif',
+                      fontWeight: 800,
+                      fontSize: 13,
+                      color: 'rgba(34,211,238,0.5)',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {s.number}
+                  </span>
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      background: 'rgba(34,211,238,0.06)',
+                      border: '0.5px solid rgba(34,211,238,0.18)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icon size={16} color="#22D3EE" />
                   </div>
-                  <h2 className="text-lg font-bold text-white">{section.title}</h2>
                 </div>
-                <div className="space-y-3">
-                  {section.content.map((para, j) => (
-                    <p key={j} className="text-slate-400 text-sm leading-relaxed">{para}</p>
-                  ))}
-                </div>
-              </GlassCard>
-            </motion.div>
-          );
-        })}
 
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-          <div className="text-center py-8 border-t border-white/5">
-            <p className="text-xs text-muted-foreground">
-              Legal enquiries? Contact{' '}
-              <span className="text-primary">legal@rokne.com</span>
-            </p>
-            <div className="flex justify-center gap-4 mt-4">
-              <button onClick={() => setLocation('/privacy')} className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4">
-                Privacy Policy
-              </button>
-            </div>
-          </div>
+                {/* Text column */}
+                <div>
+                  <h2
+                    style={{
+                      fontFamily: 'Montserrat, sans-serif',
+                      fontWeight: 700,
+                      fontSize: 16,
+                      color: '#E2E8F0',
+                      marginBottom: 10,
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    {s.title}
+                  </h2>
+                  <p
+                    style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontSize: 14,
+                      color: '#94A3B8',
+                      lineHeight: 1.8,
+                      margin: 0,
+                    }}
+                  >
+                    {s.body}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Footer note */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          style={{
+            marginTop: 48,
+            paddingTop: 28,
+            borderTop: '0.5px solid rgba(255,255,255,0.06)',
+            textAlign: 'center',
+          }}
+        >
+          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#475569' }}>
+            Legal enquiries?{' '}
+            <a href="mailto:legal@rokne.com" style={{ color: '#22D3EE', textDecoration: 'none' }}>
+              legal@rokne.com
+            </a>
+          </p>
+          <button
+            onClick={() => navigate('/privacy')}
+            style={{
+              marginTop: 14,
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 12,
+              color: '#475569',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              textUnderlineOffset: 3,
+            }}
+          >
+            View Privacy Policy →
+          </button>
         </motion.div>
       </main>
     </div>
