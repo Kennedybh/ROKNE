@@ -49,7 +49,7 @@ function AppInner() {
   useEffect(() => {
     if (!userId || crashSecret || fetchedSecretRef.current) return;
     fetchedSecretRef.current = true;
-    fetch(`/api/users/${userId}/profile`)
+    fetch(`/api/users/${userId}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data?.crashSecret) setCrashSecret(data.crashSecret);
