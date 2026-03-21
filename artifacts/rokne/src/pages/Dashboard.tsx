@@ -36,11 +36,11 @@ export function Dashboard() {
     setLocation('/register');
   };
 
-  const { data: profile, isLoading: isProfileLoading } = useGetUserProfile(userId || '', { query: { enabled: !!userId } });
-  const { data: vehicles } = useGetUserVehicles(userId || '', { query: { enabled: !!userId } });
-  const { data: contacts } = useGetEmergencyContacts(userId || '', { query: { enabled: !!userId } });
-  const { data: medical } = useGetMedicalId(userId || '', { query: { enabled: !!userId } });
-  const { data: permissions } = useGetPermissions(userId || '', { query: { enabled: !!userId } });
+  const { data: profile, isLoading: isProfileLoading } = useGetUserProfile(userId || '');
+  const { data: vehicles } = useGetUserVehicles(userId || '');
+  const { data: contacts } = useGetEmergencyContacts(userId || '');
+  const { data: medical } = useGetMedicalId(userId || '');
+  const { data: permissions } = useGetPermissions(userId || '');
   const { data: systemLogs, refetch: refetchLogs } = useQuery({
     queryKey: ['user-logs', userId],
     queryFn: async () => {

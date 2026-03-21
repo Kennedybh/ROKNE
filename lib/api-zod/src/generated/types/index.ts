@@ -6,12 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from "./bystanderEmergencyResponse";
 export * from "./bystanderEmergencyResponseIceContactsItem";
 export * from "./bystanderInfo";
 export * from "./bystanderPingRequest";
 export * from "./bystanderPingRequestEventType";
-export * from "./bystanderPingResponse";
 export * from "./crashAlertRequest";
 export * from "./crashAlertResponse";
 export * from "./emergencyContact";
@@ -26,7 +24,6 @@ export * from "./permissionStatus";
 export * from "./registerUserRequest";
 export * from "./systemLogEntry";
 export * from "./systemLogEntryMeta";
-export * from "./upsertEmergencyContactsBody";
 export * from "./userProfile";
 export * from "./vehicleInput";
 export * from "./vehicleProfile";

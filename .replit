@@ -28,5 +28,3 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-ROKNE_DEV_MODE = "true"
-ROKNE_DEV_KEY = "rokne-dev-2026"

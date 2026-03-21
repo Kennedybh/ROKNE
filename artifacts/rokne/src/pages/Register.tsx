@@ -41,7 +41,12 @@ export function Register() {
   ]);
   const [vehicle, setVehicle] = useState({ plateNumber: '', make: '', model: '', color: '', year: '' });
   const [medical, setMedical] = useState({ bloodType: '', allergies: '', criticalInfo: '' });
-  const [permissions, setPermissions] = useState({
+  const [permissions, setPermissions] = useState<{
+    location: PermissionStatus;
+    motion: PermissionStatus;
+    notifications: PermissionStatus;
+    microphone: PermissionStatus;
+  }>({
     location: PermissionStatus.not_requested,
     motion: PermissionStatus.not_requested,
     notifications: PermissionStatus.not_requested,

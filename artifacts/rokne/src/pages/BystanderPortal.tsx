@@ -57,7 +57,7 @@ function PulseButton({
   );
 }
 
-function GlassSection({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function GlassSection({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
     <div
       className={`rounded-2xl p-5 ${className}`}
@@ -65,6 +65,7 @@ function GlassSection({ children, className = '' }: { children: React.ReactNode;
         background: 'rgba(15,23,42,0.7)',
         backdropFilter: 'blur(20px)',
         border: '0.5px solid rgba(255,255,255,0.08)',
+        ...style,
       }}
     >
       {children}
@@ -91,7 +92,7 @@ export function BystanderPortal() {
     simulated?: boolean;
   } | null>(null);
 
-  const { data: info, isLoading, isError } = useGetBystanderInfo(rokneId, { query: { enabled: !!rokneId } });
+  const { data: info, isLoading, isError } = useGetBystanderInfo(rokneId);
   const { mutateAsync: ping, isPending: isPinging } = useBystanderPing();
   const { mutateAsync: emergency, isPending: isEmergency } = useBystanderEmergency();
 
