@@ -432,10 +432,14 @@ components:
           format: email
         phone:
           type: string
+        password:
+          type: string
+          minLength: 8
       required:
         - name
         - email
         - phone
+        - password
 
     UserProfile:
       type: object

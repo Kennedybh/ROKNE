@@ -53,8 +53,7 @@ router.post("/crash-alert", async (req, res) => {
 
   const { userId, lat, lon } = parsed.data;
 
-  /* Validate X-Crash-Secret BEFORE rate-limit to avoid leaking rate-limit
-     state to unauthenticated callers. */
+  /* Step 1: Require the X-Crash-Secret header (format check only — no DB call yet). */
   const providedSecret = req.headers["x-crash-secret"];
   if (!providedSecret || typeof providedSecret !== "string") {
     res.status(401).json({
@@ -64,14 +63,9 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
-  if (!checkRateLimit(userId)) {
-    res.status(429).json({
-      error: "rate_limited",
-      message: "Too many crash alerts for this user. Please wait before retrying.",
-    });
-    return;
-  }
-
+  /* Step 2: Look up user and verify the secret against the DB.
+     Rate limit is checked AFTER this so that attackers with wrong secrets
+     cannot exhaust the quota and suppress legitimate emergency dispatch. */
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     res.status(404).json({ error: "not_found", message: "User not found" });
@@ -83,6 +77,16 @@ router.post("/crash-alert", async (req, res) => {
     res.status(403).json({
       error: "forbidden",
       message: "Invalid crash secret. Please re-login to refresh your crash protection credentials.",
+    });
+    return;
+  }
+
+  /* Step 3: Apply rate limit ONLY after the caller is verified — prevents
+     denial-of-service via quota exhaustion from unauthenticated callers. */
+  if (!checkRateLimit(userId)) {
+    res.status(429).json({
+      error: "rate_limited",
+      message: "Too many crash alerts for this user. Please wait before retrying.",
     });
     return;
   }
