@@ -301,12 +301,12 @@ router.post("/:userId/vehicles", async (req, res) => {
 });
 
 router.delete("/:userId/vehicles/:vehicleId", async (req, res) => {
-  const parsed = z.object({ userId: z.string().uuid(), vehicleId: z.string().uuid() }).safeParse(req.params);
-  if (!parsed.success) {
+  const { userId, vehicleId } = req.params as { userId: string; vehicleId: string };
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(userId) || !UUID_RE.test(vehicleId)) {
     res.status(400).json({ error: "invalid_request" });
     return;
   }
-  const { userId, vehicleId } = parsed.data;
   const deleted = await db
     .delete(vehiclesTable)
     .where(and(eq(vehiclesTable.userId, userId), eq(vehiclesTable.id, vehicleId)))
