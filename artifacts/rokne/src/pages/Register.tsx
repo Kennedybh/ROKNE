@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/store/auth-context';
 import { useLocation, Link } from 'wouter';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { Eye, EyeOff, AlertCircle, CheckSquare, Square } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, CheckSquare, Square, Check, Car, Users, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Mode = 'register' | 'login';
@@ -92,6 +92,28 @@ function PasswordField({
   );
 }
 
+/* ── Onboarding steps data ──────────────────────────────────────── */
+const ONBOARDING_STEPS = [
+  {
+    icon: Car,
+    step: '01',
+    title: 'Register Vehicle',
+    desc: 'Add your plate number to generate your first Secure QR Tag.',
+  },
+  {
+    icon: Users,
+    step: '02',
+    title: 'Emergency Contacts',
+    desc: 'Set your 3 ICE contacts for the Kinetic Guardian module.',
+  },
+  {
+    icon: MapPin,
+    step: '03',
+    title: 'Enable Sensors',
+    desc: "Grant 'Always' location permissions for crash detection.",
+  },
+];
+
 /* ── Page ───────────────────────────────────────────────────────── */
 export function Register() {
   const { setUserId, setCrashSecret } = useAuth();
@@ -100,6 +122,7 @@ export function Register() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [registered, setRegistered] = useState(false);
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -130,7 +153,7 @@ export function Register() {
       if (!res.ok) { setError(data.message ?? 'Registration failed. Please try again.'); return; }
       setUserId(data.id);
       if (data.crashSecret) setCrashSecret(data.crashSecret);
-      navigate('/');
+      setRegistered(true);
     } catch {
       setError('Network error. Please check your connection.');
     } finally {
@@ -163,6 +186,190 @@ export function Register() {
     }
   };
 
+  /* ── Success / onboarding screen ─────────────────────────────── */
+  if (registered) {
+    return (
+      <div
+        className="min-h-screen flex flex-col items-center justify-center px-4 py-10"
+        style={{ background: '#020617' }}
+      >
+        <div className="w-full max-w-[480px]">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 44 }}
+          >
+            {/* Animated checkmark circle */}
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.1, duration: 0.5, type: 'spring', stiffness: 200, damping: 18 }}
+              style={{
+                width: 88,
+                height: 88,
+                borderRadius: '50%',
+                border: '1.5px solid rgba(192,192,192,0.35)',
+                background: 'rgba(34,211,238,0.06)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 28,
+              }}
+            >
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.35, duration: 0.3, type: 'spring', stiffness: 260, damping: 20 }}
+              >
+                <Check size={36} color="#22D3EE" strokeWidth={2.5} />
+              </motion.div>
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35, duration: 0.35 }}
+              style={{
+                fontFamily: 'Montserrat, sans-serif',
+                fontWeight: 700,
+                fontSize: 28,
+                letterSpacing: '0.06em',
+                color: '#E2E8F0',
+                marginBottom: 14,
+              }}
+            >
+              IDENTITY VERIFIED
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.45, duration: 0.35 }}
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontSize: 16,
+                color: '#64748B',
+                lineHeight: 1.7,
+                maxWidth: 360,
+              }}
+            >
+              Welcome to the ROKNE Network. Your vehicle privacy and kinetic safety modules are ready for activation.
+            </motion.p>
+          </motion.div>
+
+          {/* 3-step onboarding tiles */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 32 }}>
+            {ONBOARDING_STEPS.map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <motion.div
+                  key={step.step}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.5 + i * 0.1, duration: 0.35 }}
+                  style={{
+                    background: 'rgba(15,23,42,0.65)',
+                    backdropFilter: 'blur(12px)',
+                    WebkitBackdropFilter: 'blur(12px)',
+                    border: '0.5px solid rgba(255,255,255,0.08)',
+                    borderRadius: 14,
+                    padding: '18px 22px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 18,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 12,
+                      background: 'rgba(34,211,238,0.07)',
+                      border: '0.5px solid rgba(34,211,238,0.2)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon size={18} color="#22D3EE" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+                      <span
+                        style={{
+                          fontFamily: 'Montserrat, sans-serif',
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: 'rgba(34,211,238,0.55)',
+                          letterSpacing: '0.12em',
+                        }}
+                      >
+                        STEP {step.step}
+                      </span>
+                    </div>
+                    <p
+                      style={{
+                        fontFamily: 'Montserrat, sans-serif',
+                        fontWeight: 700,
+                        fontSize: 14,
+                        color: '#E2E8F0',
+                        marginBottom: 4,
+                        letterSpacing: '0.01em',
+                      }}
+                    >
+                      {step.title}
+                    </p>
+                    <p
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: 13,
+                        color: '#64748B',
+                        lineHeight: 1.5,
+                        margin: 0,
+                      }}
+                    >
+                      {step.desc}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Enter Dashboard button */}
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.85, duration: 0.35 }}
+            onClick={() => navigate('/')}
+            style={{
+              width: '100%',
+              padding: '16px 0',
+              borderRadius: 10,
+              border: 'none',
+              cursor: 'pointer',
+              background: '#22D3EE',
+              color: '#020617',
+              fontFamily: 'Montserrat, sans-serif',
+              fontWeight: 700,
+              fontSize: 16,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              transition: 'opacity 0.15s ease',
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.opacity = '0.88'; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.opacity = '1'; }}
+          >
+            Enter Dashboard
+          </motion.button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Registration / Login form ────────────────────────────────── */
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center px-4 py-10"
