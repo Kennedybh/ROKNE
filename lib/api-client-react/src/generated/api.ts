@@ -833,12 +833,17 @@ export const getTriggerCrashAlertUrl = () => {
 
 export const triggerCrashAlert = async (
   crashAlertRequest: CrashAlertRequest,
+  crashSecret?: string,
   options?: RequestInit,
 ): Promise<CrashAlertResponse> => {
   return customFetch<CrashAlertResponse>(getTriggerCrashAlertUrl(), {
     ...options,
     method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(crashSecret ? { "X-Crash-Secret": crashSecret } : {}),
+      ...options?.headers,
+    },
     body: JSON.stringify(crashAlertRequest),
   });
 };
