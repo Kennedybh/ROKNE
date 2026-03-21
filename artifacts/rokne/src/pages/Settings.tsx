@@ -11,6 +11,7 @@ import {
   MapPin, Camera, Activity, Layers, Wifi,
 } from 'lucide-react';
 import { FounderBadge } from '@/components/NetworkExpandedOverlay';
+import { prewarmAudioContext } from '@/components/CrashOverlay';
 
 /* ─── Design tokens ──────────────────────────────────────────────────────── */
 const BG = '#020617';
@@ -551,6 +552,9 @@ export function Settings() {
         await (DeviceMotionEvent as any).requestPermission();
       }
     } catch {}
+    /* Pre-warm the AudioContext now while we have a user gesture,
+       so it can play instantly if a crash is detected later */
+    prewarmAudioContext();
     setGuardianEnabled(true);
   };
 
