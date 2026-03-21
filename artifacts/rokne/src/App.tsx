@@ -11,7 +11,7 @@ import { Terms } from "@/pages/Terms";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,20 +52,8 @@ function ProtectedRouter() {
 }
 
 function AppInner() {
-  const { userId, crashSecret, setCrashSecret } = useAuth();
+  const { userId, crashSecret } = useAuth();
   const { triggered, lastKnownPosition, resetTrigger } = useKineticGuardian(!!userId);
-  const fetchedSecretRef = useRef(false);
-
-  useEffect(() => {
-    if (!userId || crashSecret || fetchedSecretRef.current) return;
-    fetchedSecretRef.current = true;
-    fetch(`/api/users/${userId}`)
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (data?.crashSecret) setCrashSecret(data.crashSecret);
-      })
-      .catch(() => {});
-  }, [userId, crashSecret, setCrashSecret]);
 
   return (
     <>

@@ -55,14 +55,14 @@ router.post("/crash-alert", async (req, res) => {
   }
 
   const providedSecret = req.headers["x-crash-secret"];
-  if (providedSecret) {
-    if (user.crashSecret !== providedSecret) {
-      req.log.warn({ userId }, "Invalid crash secret presented");
-      res.status(403).json({ error: "forbidden", message: "Invalid crash secret" });
-      return;
-    }
-  } else {
-    req.log.warn({ userId }, "Crash alert sent without X-Crash-Secret header");
+  if (!providedSecret) {
+    res.status(401).json({ error: "unauthorized", message: "X-Crash-Secret header is required" });
+    return;
+  }
+  if (user.crashSecret !== providedSecret) {
+    req.log.warn({ userId }, "Invalid crash secret presented");
+    res.status(403).json({ error: "forbidden", message: "Invalid crash secret" });
+    return;
   }
 
   if (!isDevModeActive() && !hasTwilioCreds()) {

@@ -159,7 +159,6 @@ router.get("/:userId", async (req, res) => {
     name: user.name,
     email: user.email,
     phone: maskPhone(phone),
-    crashSecret: user.crashSecret,
     createdAt: user.createdAt.toISOString(),
   });
 });
