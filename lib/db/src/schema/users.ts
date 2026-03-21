@@ -16,6 +16,8 @@ export const usersTable = pgTable("users", {
   referredBy: varchar("referred_by", { length: 20 }),
   referralSeenCount: integer("referral_seen_count").notNull().default(0),
   isAdmin: boolean("is_admin").notNull().default(false),
+  status: text("status").notNull().default("active"),
+  suspendedUntil: timestamp("suspended_until"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow().$onUpdate(() => new Date()),
 });
