@@ -4,7 +4,7 @@ import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
 import { useGetUserVehicles } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Car, Plus, Trash2, QrCode, Download } from 'lucide-react';
+import { Car, Plus, Trash2, QrCode, Download, X } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -34,6 +34,8 @@ type VehicleRow = {
   year: number | null;
 };
 
+/* ─── Print-ready QR download canvas ──────────────────────────────────────── */
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -48,10 +50,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function VehicleQRModal({ vehicle, onClose }: {
-  vehicle: VehicleRow;
-  onClose: () => void;
-}) {
+/* ─── QR Modal ─────────────────────────────────────────────────────────────── */
+
+function VehicleQRModal({ vehicle, onClose }: { vehicle: VehicleRow; onClose: () => void }) {
   const tagUrl = `${window.location.origin}${BASE}/v/${vehicle.rokneId}`;
   const displayId = vehicle.serialId ?? 'ROKNE TAG';
   const [copied, setCopied] = useState(false);
@@ -137,7 +138,7 @@ function VehicleQRModal({ vehicle, onClose }: {
       exit={{ opacity: 0 }}
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0, zIndex: 200,
+        position: 'fixed', inset: 0, zIndex: 300,
         background: 'rgba(15,23,42,0.6)',
         backdropFilter: 'blur(12px)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
@@ -198,143 +199,215 @@ function VehicleQRModal({ vehicle, onClose }: {
   );
 }
 
-const DELETE_REVEAL = 76;
+/* ─── Vehicle Detail Sheet ─────────────────────────────────────────────────── */
 
-function SwipeableVehicleCard({
+function VehicleDetailSheet({
   vehicle,
+  onClose,
   onQR,
   onDelete,
   deleting,
 }: {
   vehicle: VehicleRow;
+  onClose: () => void;
   onQR: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
   deleting: boolean;
 }) {
-  const [offset, setOffset] = useState(0);
-  const startX = useRef(0);
-  const dragging = useRef(false);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    startX.current = e.touches[0].clientX;
-    dragging.current = true;
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this vehicle tag? This action cannot be undone.'
+    );
+    if (!confirmed) return;
+    await onDelete();
+    onClose();
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!dragging.current) return;
-    const dx = startX.current - e.touches[0].clientX;
-    if (dx < 0) { setOffset(0); return; }
-    setOffset(Math.min(dx, DELETE_REVEAL));
-  };
-
-  const handleTouchEnd = () => {
-    dragging.current = false;
-    setOffset(prev => (prev > DELETE_REVEAL / 2 ? DELETE_REVEAL : 0));
-  };
-
-  const dismiss = () => setOffset(0);
+  const stats: { label: string; value: string }[] = [
+    { label: 'Model', value: `${vehicle.make} ${vehicle.model}` },
+    { label: 'Type', value: 'Personal Vehicle' },
+    { label: 'Plate', value: vehicle.plateNumber },
+    ...(vehicle.color ? [{ label: 'Color', value: vehicle.color }] : []),
+    ...(vehicle.year  ? [{ label: 'Year',  value: String(vehicle.year) }] : []),
+  ];
 
   return (
-    <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}>
-      {/* Delete zone */}
-      <div style={{
-        position: 'absolute', right: 0, top: 0, bottom: 0,
-        width: DELETE_REVEAL,
-        background: 'rgba(239,68,68,0.08)',
-        borderRadius: '0 16px 16px 0',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <button
-          onClick={onDelete}
-          disabled={deleting}
-          style={{
-            width: 40, height: 40, borderRadius: '50%',
-            background: 'rgba(239,68,68,0.1)',
-            border: '1px solid rgba(239,68,68,0.25)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer',
-            opacity: deleting ? 0.5 : 1,
-          }}
-        >
-          <Trash2 size={16} color="#EF4444" />
-        </button>
-      </div>
-
-      {/* Sliding card */}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 200,
+        background: 'rgba(15,23,42,0.55)',
+        backdropFilter: 'blur(10px)',
+        WebkitBackdropFilter: 'blur(10px)',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+      }}
+    >
       <motion.div
+        initial={{ y: 80, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 80, opacity: 0 }}
+        transition={{ type: 'spring', damping: 28, stiffness: 340 }}
+        onClick={e => e.stopPropagation()}
         style={{
-          ...CARD,
-          padding: '16px 18px',
-          transform: `translateX(-${offset}px)`,
-          transition: dragging.current ? 'none' : 'transform 0.28s cubic-bezier(0.4,0,0.2,1)',
-          position: 'relative',
-          zIndex: 1,
+          width: '100%', maxWidth: 420,
+          background: '#FFFFFF',
+          borderRadius: '24px 24px 0 0',
+          padding: '0 0 32px',
+          boxShadow: '0 -8px 40px rgba(0,0,0,0.14)',
+          overflow: 'hidden',
         }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onClick={offset > 0 ? dismiss : undefined}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{
-            width: 46, height: 46, borderRadius: 13, flexShrink: 0,
-            background: 'rgba(79,70,229,0.07)',
-            border: '1px solid rgba(79,70,229,0.15)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Car size={20} color={INDIGO} />
-          </div>
+        {/* Drag handle */}
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 0' }}>
+          <div style={{ width: 36, height: 4, borderRadius: 2, background: '#E2E8F0' }} />
+        </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {vehicle.serialId && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                <div style={{ width: 5, height: 5, borderRadius: '50%', background: INDIGO, flexShrink: 0 }} />
-                <span style={{ ...HEADING, fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', color: INDIGO }}>
-                  {vehicle.serialId}
-                </span>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px 16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(79,70,229,0.07)', border: '1px solid rgba(79,70,229,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Car size={20} color={INDIGO} />
+            </div>
+            <div>
+              <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, color: TEXT, margin: 0, letterSpacing: '0.06em' }}>{vehicle.plateNumber}</p>
+              {vehicle.serialId && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                  <div style={{ width: 5, height: 5, borderRadius: '50%', background: INDIGO }} />
+                  <span style={{ ...HEADING, fontSize: 10, fontWeight: 700, letterSpacing: '0.14em', color: INDIGO }}>{vehicle.serialId}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <button onClick={onClose} style={{ width: 32, height: 32, borderRadius: '50%', background: '#F1F5F9', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <X size={15} color={MUTED} />
+          </button>
+        </div>
+
+        {/* Vehicle stats */}
+        <div style={{ padding: '0 22px' }}>
+          <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: 14, overflow: 'hidden' }}>
+            {stats.map((s, i) => (
+              <div key={s.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 16px', borderBottom: i < stats.length - 1 ? `1px solid ${BORDER}` : 'none' }}>
+                <span style={{ ...BODY, fontSize: 12, color: MUTED, fontWeight: 500 }}>{s.label}</span>
+                <span style={{ ...BODY, fontSize: 13, color: TEXT, fontWeight: 600 }}>{s.value}</span>
               </div>
-            )}
-            <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, color: TEXT, margin: 0, letterSpacing: '0.06em' }}>
-              {vehicle.plateNumber}
-            </p>
-            <p style={{ ...BODY, fontSize: 12, color: MUTED, margin: '2px 0 0' }}>
-              {vehicle.make} {vehicle.model}
-              {vehicle.color ? ` · ${vehicle.color}` : ''}
-              {vehicle.year ? ` · ${vehicle.year}` : ''}
-            </p>
+            ))}
           </div>
+        </div>
 
+        {/* Divider */}
+        <div style={{ margin: '18px 22px 0', height: 1, background: BORDER }} />
+
+        {/* Actions */}
+        <div style={{ padding: '16px 22px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <motion.button
-            whileTap={{ scale: 0.93 }}
-            onClick={(e) => { e.stopPropagation(); onQR(); }}
+            whileTap={{ scale: 0.97 }}
+            onClick={onQR}
             style={{
-              flexShrink: 0,
-              width: 38, height: 38, borderRadius: 10,
-              background: 'rgba(79,70,229,0.07)',
-              border: '1px solid rgba(79,70,229,0.18)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: '100%', padding: '14px 0', borderRadius: 12,
+              background: INDIGO, border: 'none',
+              color: '#FFFFFF',
+              ...HEADING, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(79,70,229,0.22)',
             }}
           >
-            <QrCode size={16} color={INDIGO} />
+            <QrCode size={15} />
+            View or Print QR Tag
+          </motion.button>
+
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            onClick={handleDelete}
+            disabled={deleting}
+            style={{
+              width: '100%', padding: '12px 0', borderRadius: 12,
+              background: 'transparent',
+              border: '1px solid rgba(239,68,68,0.2)',
+              color: deleting ? '#FCA5A5' : '#EF4444',
+              ...BODY, fontSize: 13, fontWeight: 600,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+              cursor: deleting ? 'default' : 'pointer',
+              transition: 'background 0.15s ease, color 0.15s ease',
+            }}
+            onMouseEnter={e => { if (!deleting) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(239,68,68,0.05)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+          >
+            <Trash2 size={14} />
+            {deleting ? 'Deleting…' : 'Delete Tag'}
           </motion.button>
         </div>
-
-        <div style={{ position: 'absolute', right: 14, bottom: 14, opacity: 0.15, pointerEvents: 'none' }}>
-          <Trash2 size={13} color={MUTED} />
-        </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
 }
+
+/* ─── Simple Vehicle Card (tap to open details) ─────────────────────────────── */
+
+function VehicleCard({ vehicle, onTap }: { vehicle: VehicleRow; onTap: () => void }) {
+  return (
+    <motion.div
+      whileTap={{ scale: 0.985 }}
+      onClick={onTap}
+      style={{ ...CARD, padding: '16px 18px', marginBottom: 12, cursor: 'pointer' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{
+          width: 46, height: 46, borderRadius: 13, flexShrink: 0,
+          background: 'rgba(79,70,229,0.07)',
+          border: '1px solid rgba(79,70,229,0.15)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Car size={20} color={INDIGO} />
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {vehicle.serialId && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+              <div style={{ width: 5, height: 5, borderRadius: '50%', background: INDIGO, flexShrink: 0 }} />
+              <span style={{ ...HEADING, fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', color: INDIGO }}>
+                {vehicle.serialId}
+              </span>
+            </div>
+          )}
+          <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, color: TEXT, margin: 0, letterSpacing: '0.06em' }}>
+            {vehicle.plateNumber}
+          </p>
+          <p style={{ ...BODY, fontSize: 12, color: MUTED, margin: '2px 0 0' }}>
+            {vehicle.make} {vehicle.model}
+            {vehicle.color ? ` · ${vehicle.color}` : ''}
+            {vehicle.year  ? ` · ${vehicle.year}`  : ''}
+          </p>
+        </div>
+
+        <div style={{
+          width: 28, height: 28, borderRadius: 8,
+          background: '#F1F5F9',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+        }}>
+          <QrCode size={13} color={MUTED} />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ─── Main Vehicles Page ─────────────────────────────────────────────────── */
 
 export function Vehicles() {
   const { userId } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [qrVehicle, setQrVehicle] = useState<VehicleRow | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [detailVehicle, setDetailVehicle] = useState<VehicleRow | null>(null);
+  const [qrVehicle, setQrVehicle]         = useState<VehicleRow | null>(null);
+  const [deletingId, setDeletingId]       = useState<string | null>(null);
 
   const { data: vehiclesData, isLoading } = useGetUserVehicles(userId || '');
   const vehicles: VehicleRow[] = (vehiclesData as unknown as VehicleRow[]) ?? [];
@@ -375,8 +448,7 @@ export function Vehicles() {
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
               padding: '7px 14px', borderRadius: 10,
-              background: INDIGO,
-              border: 'none',
+              background: INDIGO, border: 'none',
               color: '#FFFFFF',
               ...BODY, fontSize: 13, fontWeight: 600,
               cursor: 'pointer',
@@ -388,12 +460,6 @@ export function Vehicles() {
       </div>
 
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '24px 20px' }}>
-
-        {vehicles.length > 0 && (
-          <p style={{ ...BODY, fontSize: 12, color: '#94A3B8', marginBottom: 16, textAlign: 'center' }}>
-            Swipe left on a card to remove it
-          </p>
-        )}
 
         {isLoading && (
           <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60 }}>
@@ -409,23 +475,14 @@ export function Vehicles() {
             style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 20, boxShadow: '0 4px 20px rgba(0,0,0,0.05)', padding: '40px 24px', textAlign: 'center' }}
           >
             <Car size={38} color="rgba(79,70,229,0.2)" style={{ marginBottom: 16 }} />
-            <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 8 }}>
-              No vehicles yet
-            </p>
+            <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 8 }}>No vehicles yet</p>
             <p style={{ ...BODY, fontSize: 14, color: MUTED, marginBottom: 28, lineHeight: 1.6 }}>
               Register your first vehicle to get your secure ROKNE tag and activate the privacy shield.
             </p>
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => setLocation('/register-vehicle')}
-              style={{
-                padding: '13px 32px', borderRadius: 12,
-                background: INDIGO,
-                border: 'none',
-                color: '#FFFFFF',
-                ...BODY, fontSize: 13, fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              style={{ padding: '13px 32px', borderRadius: 12, background: INDIGO, border: 'none', color: '#FFFFFF', ...BODY, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
               Register First Vehicle
             </motion.button>
@@ -433,33 +490,43 @@ export function Vehicles() {
         )}
 
         {!isLoading && vehicles.length > 0 && (
-          <div>
-            <AnimatePresence>
-              {vehicles.map((v, i) => (
-                <motion.div
-                  key={v.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }}
-                  transition={{ delay: i * 0.05 }}
-                >
-                  <SwipeableVehicleCard
-                    vehicle={v}
-                    onQR={() => setQrVehicle(v)}
-                    onDelete={() => handleDelete(v.id)}
-                    deleting={deletingId === v.id}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
+          <AnimatePresence>
+            {vehicles.map((v, i) => (
+              <motion.div
+                key={v.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <VehicleCard vehicle={v} onTap={() => setDetailVehicle(v)} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         )}
 
       </div>
 
+      {/* Vehicle Detail Sheet */}
+      <AnimatePresence>
+        {detailVehicle && !qrVehicle && (
+          <VehicleDetailSheet
+            vehicle={detailVehicle}
+            onClose={() => setDetailVehicle(null)}
+            onQR={() => setQrVehicle(detailVehicle)}
+            onDelete={() => handleDelete(detailVehicle.id)}
+            deleting={deletingId === detailVehicle.id}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* QR Modal (above detail sheet) */}
       <AnimatePresence>
         {qrVehicle && (
-          <VehicleQRModal vehicle={qrVehicle} onClose={() => setQrVehicle(null)} />
+          <VehicleQRModal
+            vehicle={qrVehicle}
+            onClose={() => setQrVehicle(null)}
+          />
         )}
       </AnimatePresence>
 
