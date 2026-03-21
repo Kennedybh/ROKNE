@@ -24,7 +24,14 @@ import {
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
 import { eq, desc, sql, count, gt, and } from "drizzle-orm";
-import { systemLogsTable } from "@workspace/db/schema";
+import { sendSms, sendEmail } from "../lib/messaging";
+import {
+  welcomeEmailSubject,
+  welcomeEmailHtml,
+  welcomeEmailText,
+  welcomeSmsBody,
+  referralSmsCopy,
+} from "../lib/templates";
 
 const router: IRouter = Router();
 
@@ -111,6 +118,61 @@ router.patch("/:userId", async (req, res) => {
     .returning();
 
   res.json({ id: updated.id, name: updated.name });
+});
+
+/* ── POST /:userId/welcome ─────────────────────────────────────────── */
+router.post("/:userId/welcome", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) {
+    res.status(400).json({ error: "invalid_request", message: "userId required" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(404).json({ error: "not_found", message: "User not found" });
+    return;
+  }
+
+  const origin = (() => {
+    const proto = req.headers["x-forwarded-proto"] ?? "https";
+    const host = req.headers["x-forwarded-host"] ?? req.headers["host"] ?? "rokne.app";
+    return `${proto}://${host}`;
+  })();
+
+  const dashboardLink = origin;
+  const userName = user.name ?? user.firstName ?? "";
+
+  const emailResult = user.email
+    ? await sendEmail(
+        {
+          to: user.email,
+          subject: welcomeEmailSubject(),
+          html: welcomeEmailHtml({ userName, dashboardLink }),
+          text: welcomeEmailText({ userName, dashboardLink }),
+          meta: { userId, trigger: "welcome_onboarding" },
+        },
+        req.log
+      )
+    : { ok: false, simulated: false };
+
+  const phone = user.phoneEncrypted ? decryptField(user.phoneEncrypted) : null;
+  const smsResult = phone
+    ? await sendSms(
+        phone,
+        welcomeSmsBody({ dashboardLink }),
+        { userId, trigger: "welcome_onboarding" },
+        req.log
+      )
+    : { ok: false, simulated: false };
+
+  res.json({
+    success: true,
+    emailSent: emailResult.ok,
+    smsSent: smsResult.ok,
+    simulated: emailResult.simulated || smsResult.simulated,
+    message: "Welcome messages dispatched.",
+  });
 });
 
 router.get("/:userId/emergency-contacts", async (req, res) => {
@@ -498,7 +560,7 @@ router.get("/:userId/referral/check", async (req, res) => {
     await db.insert(systemLogsTable).values({
       type: "sms_referral",
       to: referrerPhone,
-      message: `ROKNE: Your network just grew. ${newFriendName} has joined your safety circle. Check your dashboard for your updated Founder Status.`,
+      message: referralSmsCopy({ newFriendName }),
       meta: {
         userId,
         referralCode: user.referralCode,

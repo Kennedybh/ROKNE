@@ -4,6 +4,7 @@ import { usersTable, emergencyContactsTable } from "@workspace/db/schema";
 import { TriggerCrashAlertBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import { sendSms, initiateCall, isDevModeActive, hasTwilioCreds } from "../lib/messaging";
+import { crashAlertSmsBody } from "../lib/templates";
 
 const router: IRouter = Router();
 
@@ -100,7 +101,7 @@ router.post("/crash-alert", async (req, res) => {
       ? `https://maps.google.com/?q=${lat},${lon}`
       : "Location unavailable";
 
-  const smsBody = `ROKNE ALERT: ${user.name} has been in a high-impact event. Location: ${locationText}`;
+  const smsBody = crashAlertSmsBody({ userName: user.name ?? "A ROKNE user", locationLink: locationText });
   const meta = { userId, lat, lon, trigger: "kinetic_guardian" };
 
   const simulated = isDevModeActive();

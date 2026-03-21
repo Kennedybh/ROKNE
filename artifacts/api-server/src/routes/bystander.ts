@@ -4,6 +4,7 @@ import { usersTable, vehiclesTable, emergencyContactsTable, medicalIdTable } fro
 import { GetBystanderInfoParams, BystanderPingParams, BystanderPingBody, BystanderEmergencyParams } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
 import { sendSms } from "../lib/messaging";
+import { bystanderPingSmsBody, bystanderEmergencySmsBody } from "../lib/templates";
 
 const router: IRouter = Router();
 
@@ -74,15 +75,19 @@ router.post("/v/:rokneId/ping", async (req, res) => {
   const ownerPhone = decryptField(user.phoneEncrypted);
 
   const eventLabels: Record<string, string> = {
-    message: "Message from bystander",
+    message: message ?? "General notice",
     blocked_exit: "Your vehicle is blocking an exit",
-    lights_on: "Your vehicle lights are on",
-    window_open: "Your vehicle window is open",
+    lights_on: "Your lights are on",
+    window_open: "Your window is open",
   };
 
-  const smsBody = message
-    ? `ROKNE: Someone scanned your vehicle tag. Message: "${message}"`
-    : `ROKNE: Someone scanned your vehicle tag. Status: ${eventLabels[eventType] ?? eventType}`;
+  const note = message ?? eventLabels[eventType] ?? eventType;
+  const appLink = `${req.protocol}://${req.get("host")}`;
+  const smsBody = bystanderPingSmsBody({
+    plateNumber: vehicle.plateNumber,
+    note,
+    appLink,
+  });
 
   const result = await sendSms(ownerPhone, smsBody, { rokneId, eventType, bystanderPhone }, req.log);
 
@@ -124,7 +129,10 @@ router.post("/v/:rokneId/emergency", async (req, res) => {
     .where(eq(emergencyContactsTable.userId, vehicle.userId))
     .orderBy(emergencyContactsTable.order);
 
-  const smsBody = `ROKNE BYSTANDER EMERGENCY: ${user.name} has been in an incident. A bystander has triggered emergency assistance at vehicle ${vehicle.plateNumber}.`;
+  const smsBody = bystanderEmergencySmsBody({
+    userName: user.name ?? "A ROKNE user",
+    plateNumber: vehicle.plateNumber,
+  });
 
   const smsPromises = contacts.map((c) =>
     sendSms(c.phone, smsBody, { rokneId, trigger: "bystander_emergency", vehicleId: vehicle.id }, req.log)

@@ -200,6 +200,9 @@ export function Welcome() {
 
   const finish = () => {
     markSeen();
+    if (userId) {
+      fetch(`/api/users/${userId}/welcome`, { method: 'POST' }).catch(() => {});
+    }
     setLocation('/');
   };
 
