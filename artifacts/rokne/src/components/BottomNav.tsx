@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation } from 'wouter';
-import { LayoutDashboard, Car, ScanLine, Settings } from 'lucide-react';
+import { LayoutDashboard, Car, ScanLine, Siren, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface NavTab {
@@ -8,20 +8,23 @@ interface NavTab {
   icon: React.ElementType;
   path: string;
   isScan?: boolean;
+  isSOS?: boolean;
 }
 
 const TABS: NavTab[] = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
   { label: 'Vehicles', icon: Car, path: '/vehicles' },
   { label: 'Scan', icon: ScanLine, path: '/scan', isScan: true },
+  { label: 'SOS', icon: Siren, path: '/sos', isSOS: true },
   { label: 'Settings', icon: Settings, path: '/settings' },
 ];
 
 interface BottomNavProps {
   onScanPress?: () => void;
+  onSOSPress?: () => void;
 }
 
-export function BottomNav({ onScanPress }: BottomNavProps) {
+export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
   const [location, navigate] = useLocation();
 
   const isActive = (path: string) => {
@@ -30,10 +33,8 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
   };
 
   const handleTab = (tab: NavTab) => {
-    if (tab.isScan) {
-      onScanPress?.();
-      return;
-    }
+    if (tab.isScan) { onScanPress?.(); return; }
+    if (tab.isSOS) { onSOSPress?.(); return; }
     navigate(tab.path);
   };
 
@@ -56,9 +57,9 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
       }}
     >
       {TABS.map((tab) => {
-        const active = !tab.isScan && isActive(tab.path);
         const Icon = tab.icon;
 
+        /* ── Center Scan button ── */
         if (tab.isScan) {
           return (
             <button
@@ -70,7 +71,7 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 4,
+                gap: 0,
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
@@ -78,32 +79,32 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
               }}
             >
               <motion.div
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.88 }}
                 style={{
-                  width: 46,
-                  height: 46,
+                  width: 48,
+                  height: 48,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, rgba(34,211,238,0.22), rgba(34,211,238,0.1))',
-                  border: '1.5px solid rgba(34,211,238,0.45)',
+                  background: 'linear-gradient(135deg, rgba(34,211,238,0.25), rgba(34,211,238,0.08))',
+                  border: '1.5px solid rgba(34,211,238,0.5)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 0 18px rgba(34,211,238,0.18)',
-                  marginBottom: 2,
+                  boxShadow: '0 0 20px rgba(34,211,238,0.2)',
+                  marginBottom: 1,
                 }}
               >
-                <Icon size={19} color="#22D3EE" />
+                <Icon size={20} color="#22D3EE" />
               </motion.div>
               <span
                 style={{
                   fontFamily: 'Inter, sans-serif',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   fontSize: 9,
                   letterSpacing: '0.1em',
                   color: '#22D3EE',
                   textTransform: 'uppercase',
                   position: 'absolute',
-                  bottom: 6,
+                  bottom: 5,
                 }}
               >
                 Scan
@@ -112,6 +113,62 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
           );
         }
 
+        /* ── SOS button ── */
+        if (tab.isSOS) {
+          return (
+            <button
+              key={tab.label}
+              onClick={() => handleTab(tab)}
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 0,
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                position: 'relative',
+              }}
+            >
+              <motion.div
+                whileTap={{ scale: 0.88 }}
+                animate={{ boxShadow: ['0 0 8px rgba(239,68,68,0.25)', '0 0 16px rgba(239,68,68,0.45)', '0 0 8px rgba(239,68,68,0.25)'] }}
+                transition={{ repeat: Infinity, duration: 2.4 }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 1,
+                }}
+              >
+                <Icon size={18} color="#FFFFFF" />
+              </motion.div>
+              <span
+                style={{
+                  fontFamily: 'Montserrat, sans-serif',
+                  fontWeight: 800,
+                  fontSize: 9,
+                  letterSpacing: '0.12em',
+                  color: '#ef4444',
+                  textTransform: 'uppercase',
+                  position: 'absolute',
+                  bottom: 5,
+                }}
+              >
+                SOS
+              </span>
+            </button>
+          );
+        }
+
+        /* ── Regular tab ── */
+        const active = isActive(tab.path);
         return (
           <button
             key={tab.label}
@@ -135,7 +192,7 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
                 style={{
                   position: 'absolute',
                   top: 0,
-                  width: 32,
+                  width: 28,
                   height: 2,
                   background: '#22D3EE',
                   borderRadius: '0 0 2px 2px',
@@ -143,7 +200,7 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
               />
             )}
             <Icon
-              size={20}
+              size={19}
               color={active ? '#22D3EE' : '#C0C0C0'}
               style={{ transition: 'color 0.15s ease' }}
             />
@@ -151,7 +208,7 @@ export function BottomNav({ onScanPress }: BottomNavProps) {
               style={{
                 fontFamily: 'Inter, sans-serif',
                 fontWeight: active ? 600 : 400,
-                fontSize: 10,
+                fontSize: 9,
                 color: active ? '#22D3EE' : '#C0C0C0',
                 letterSpacing: '0.04em',
                 transition: 'color 0.15s ease',

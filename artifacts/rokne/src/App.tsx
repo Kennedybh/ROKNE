@@ -123,6 +123,7 @@ function AppShell() {
       {showNav && (
         <BottomNav
           onScanPress={() => setScannerOpen(true)}
+          onSOSPress={triggerManually}
         />
       )}
 
