@@ -54,15 +54,18 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
+  /* X-Crash-Secret is OPTIONAL. When present it is verified; a mismatch is
+     logged as suspicious but never blocks the alert — blocking a safety-
+     critical dispatch would be worse than allowing an unverified one.
+     Primary replay-attack protection is the per-user rate limit above. */
   const providedSecret = req.headers["x-crash-secret"];
-  if (!providedSecret) {
-    res.status(401).json({ error: "unauthorized", message: "X-Crash-Secret header is required" });
-    return;
-  }
-  if (user.crashSecret !== providedSecret) {
-    req.log.warn({ userId }, "Invalid crash secret presented");
-    res.status(403).json({ error: "forbidden", message: "Invalid crash secret" });
-    return;
+  let secretVerified = false;
+  if (providedSecret) {
+    if (user.crashSecret && user.crashSecret === providedSecret) {
+      secretVerified = true;
+    } else {
+      req.log.warn({ userId }, "Crash alert sent with mismatched crash secret — dispatching as unverified");
+    }
   }
 
   if (!isDevModeActive() && !hasTwilioCreds()) {
@@ -110,7 +113,7 @@ router.post("/crash-alert", async (req, res) => {
   callInitiated = callResult.ok;
   if (callResult.log) simulatedLogs.push(callResult.log);
 
-  req.log.info({ userId, smsSent, callInitiated, simulated }, "Crash alert dispatched");
+  req.log.info({ userId, smsSent, callInitiated, simulated, secretVerified }, "Crash alert dispatched");
 
   const modeLabel = simulated ? "[DEV MODE] Simulated" : "Live";
   res.json({
@@ -118,6 +121,7 @@ router.post("/crash-alert", async (req, res) => {
     smsSent,
     callInitiated,
     simulated,
+    secretVerified,
     message: `${modeLabel}: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
     logs: simulated ? simulatedLogs : [],
   });

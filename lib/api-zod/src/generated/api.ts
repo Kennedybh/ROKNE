@@ -183,6 +183,12 @@ export const UpsertMedicalIdResponse = zod.object({
 
 /**
  * @summary Trigger crash alert and notify ICE contacts
+ *
+ * Optional request header: X-Crash-Secret
+ *   When included, the server verifies it matches the user's stored secret.
+ *   A mismatch or absent header is logged but never blocks dispatch —
+ *   blocking a safety-critical alert is never acceptable.
+ *   Rate limiting (5 calls / 5 min per user) is the primary replay guard.
  */
 export const TriggerCrashAlertBody = zod.object({
   userId: zod.string(),
@@ -199,6 +205,10 @@ export const TriggerCrashAlertResponse = zod.object({
     .boolean()
     .optional()
     .describe("True if in development mode (no real SMS sent)"),
+  secretVerified: zod
+    .boolean()
+    .optional()
+    .describe("True if X-Crash-Secret header was present and matched the stored secret"),
   logs: zod
     .array(
       zod.object({
