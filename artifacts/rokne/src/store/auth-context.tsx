@@ -3,8 +3,10 @@ import React, { createContext, useContext, useState } from 'react';
 interface AuthContextType {
   userId: string | null;
   crashSecret: string | null;
+  guardianEnabled: boolean;
   setUserId: (id: string | null) => void;
   setCrashSecret: (secret: string | null) => void;
+  setGuardianEnabled: (enabled: boolean) => void;
   logout: () => void;
 }
 
@@ -17,23 +19,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [crashSecret, setCrashSecretState] = useState<string | null>(() =>
     localStorage.getItem('rokne_crash_secret')
   );
+  const [guardianEnabled, setGuardianEnabledState] = useState<boolean>(() =>
+    localStorage.getItem('rokne_guardian_enabled') === 'true'
+  );
 
   const setUserId = (id: string | null) => {
-    if (id) {
-      localStorage.setItem('rokne_user_id', id);
-    } else {
-      localStorage.removeItem('rokne_user_id');
-    }
+    if (id) localStorage.setItem('rokne_user_id', id);
+    else localStorage.removeItem('rokne_user_id');
     setUserIdState(id);
   };
 
   const setCrashSecret = (secret: string | null) => {
-    if (secret) {
-      localStorage.setItem('rokne_crash_secret', secret);
-    } else {
-      localStorage.removeItem('rokne_crash_secret');
-    }
+    if (secret) localStorage.setItem('rokne_crash_secret', secret);
+    else localStorage.removeItem('rokne_crash_secret');
     setCrashSecretState(secret);
+  };
+
+  const setGuardianEnabled = (enabled: boolean) => {
+    localStorage.setItem('rokne_guardian_enabled', String(enabled));
+    setGuardianEnabledState(enabled);
   };
 
   const logout = () => {
@@ -42,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ userId, crashSecret, setUserId, setCrashSecret, logout }}>
+    <AuthContext.Provider value={{ userId, crashSecret, guardianEnabled, setUserId, setCrashSecret, setGuardianEnabled, logout }}>
       {children}
     </AuthContext.Provider>
   );

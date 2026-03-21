@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/store/auth-context';
 import { useLocation, Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +12,7 @@ import {
 } from '@workspace/api-client-react';
 import { GlassCard } from '@/components/ui/glass-card';
 import {
-  ShieldCheck, Car, Heart, Phone, LogOut,
+  ShieldCheck, Car, Heart, Phone, LogOut, Plus,
   MapPin, Activity, Bell, Mic, Lock, AlertTriangle, Shield,
   QrCode, Copy, Check, Terminal, ChevronDown, ChevronUp
 } from 'lucide-react';
@@ -34,6 +34,20 @@ export function Dashboard() {
   const [logsExpanded, setLogsExpanded] = useState(false);
 
   const handleLogout = () => { logout(); setLocation('/register'); };
+
+  /* Welcome toast on first dashboard visit (fallback if register flow missed it) */
+  useEffect(() => {
+    const key = `rokne_welcomed_${userId}`;
+    if (!userId || localStorage.getItem(key)) return;
+    localStorage.setItem(key, 'true');
+    setTimeout(() => {
+      toast({
+        title: '🔐  Privacy Shield Active',
+        description: 'Welcome to ROKNE. Your vehicle privacy and crash protection system is online.',
+        duration: 6500,
+      });
+    }, 1500);
+  }, [userId]);
 
   const { data: profile, isLoading: isProfileLoading } = useGetUserProfile(userId || '');
   const { data: vehicles } = useGetUserVehicles(userId || '');
@@ -184,10 +198,32 @@ export function Dashboard() {
                   </div>
                 </div>
               ) : (
-                <div className="text-center p-6 rounded-xl" style={{ border: '0.5px dashed rgba(255,255,255,0.1)' }}>
-                  <Car className="w-8 h-8 text-[#C0C0C0]/20 mx-auto mb-3" />
-                  <p className="text-[#C0C0C0]/40 text-sm" style={BODY}>No vehicle assigned.</p>
-                </div>
+                /* ── Action Card: No Vehicles ── */
+                <button
+                  onClick={() => setLocation('/register-vehicle')}
+                  className="w-full text-left"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                >
+                  <div className="p-6 rounded-xl flex items-center gap-5 transition-all group hover:border-[rgba(34,211,238,0.25)]"
+                    style={{ background: 'rgba(34,211,238,0.03)', border: '1px dashed rgba(34,211,238,0.2)' }}>
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'rgba(34,211,238,0.06)', border: '0.5px solid rgba(34,211,238,0.15)' }}>
+                      <Car className="w-6 h-6 text-[#22D3EE]/60" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-black text-sm text-[#F8FAFC] tracking-wider uppercase mb-1 group-hover:text-[#22D3EE] transition-colors" style={HEADING}>
+                        No Vehicles Protected
+                      </h4>
+                      <p className="text-xs text-[#C0C0C0]/50 leading-relaxed" style={BODY}>
+                        Register your vehicle to generate a secure ROKNE QR Tag for your windscreen.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg flex-shrink-0 text-[11px] font-bold tracking-wider uppercase"
+                      style={{ background: '#22D3EE', color: '#020617', fontFamily: 'Montserrat, sans-serif' }}>
+                      <Plus className="w-3 h-3" /> Register
+                    </div>
+                  </div>
+                </button>
               )}
             </GlassCard>
 
@@ -353,7 +389,29 @@ export function Dashboard() {
                     <div className="text-[10px] font-mono text-[#C0C0C0]/50">{c.phone}</div>
                   </div>
                 )) : (
-                  <p className="text-xs text-[#C0C0C0]/40" style={BODY}>No contacts found.</p>
+                  /* ── Warning Card: No ICE Contacts ── */
+                  <button
+                    onClick={() => setLocation('/emergency-contacts')}
+                    className="w-full text-left"
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  >
+                    <div className="p-4 rounded-xl flex items-center gap-4"
+                      style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                      <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: '#f87171' }} />
+                      <div className="flex-1">
+                        <p className="text-xs font-bold text-[#f87171] tracking-wider uppercase mb-0.5" style={HEADING}>
+                          Kinetic Guardian Inactive
+                        </p>
+                        <p className="text-[11px] text-[#C0C0C0]/50" style={BODY}>
+                          No ICE contacts. Tap to add emergency contacts.
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg flex-shrink-0"
+                        style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', fontFamily: 'Montserrat, sans-serif', border: '1px solid rgba(239,68,68,0.2)' }}>
+                        Add
+                      </span>
+                    </div>
+                  </button>
                 )}
               </div>
             </GlassCard>

@@ -308,6 +308,42 @@ router.get("/:userId", async (req, res) => {
   });
 });
 
+router.patch("/:userId", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) {
+    res.status(400).json({ error: "invalid_request", message: "userId required" });
+    return;
+  }
+
+  const [user] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(404).json({ error: "not_found", message: "User not found" });
+    return;
+  }
+
+  const { name, phone } = req.body as { name?: string; phone?: string };
+  if (!name && !phone) {
+    res.status(400).json({ error: "invalid_request", message: "Provide name or phone to update." });
+    return;
+  }
+
+  const updates: Record<string, string> = {};
+  if (name && typeof name === "string" && name.trim()) {
+    updates.name = name.trim();
+  }
+  if (phone && typeof phone === "string") {
+    updates.phoneEncrypted = encryptField(phone);
+  }
+
+  const [updated] = await db
+    .update(usersTable)
+    .set(updates)
+    .where(eq(usersTable.id, userId))
+    .returning();
+
+  res.json({ id: updated.id, name: updated.name });
+});
+
 router.get("/:userId/emergency-contacts", async (req, res) => {
   const parsed = GetEmergencyContactsParams.safeParse(req.params);
   if (!parsed.success) {

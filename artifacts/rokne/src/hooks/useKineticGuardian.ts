@@ -6,6 +6,7 @@ export interface KineticGuardianState {
   currentSpeedKmh: number;
   currentGforce: number;
   resetTrigger: () => void;
+  triggerManually: () => void;
 }
 
 const SPEED_THRESHOLD_KMH = 25;
@@ -24,6 +25,11 @@ export function useKineticGuardian(enabled: boolean): KineticGuardianState {
   const resetTrigger = useCallback(() => {
     setTriggered(false);
     triggeredRef.current = false;
+  }, []);
+
+  const triggerManually = useCallback(() => {
+    triggeredRef.current = true;
+    setTriggered(true);
   }, []);
 
   useEffect(() => {
@@ -91,5 +97,6 @@ export function useKineticGuardian(enabled: boolean): KineticGuardianState {
     currentSpeedKmh,
     currentGforce,
     resetTrigger,
+    triggerManually,
   };
 }

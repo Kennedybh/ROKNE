@@ -5,12 +5,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/store/auth-context";
 import { Register } from "@/pages/Register";
 import { Dashboard } from "@/pages/Dashboard";
+import { Settings } from "@/pages/Settings";
 import { BystanderPortal } from "@/pages/BystanderPortal";
 import { Privacy } from "@/pages/Privacy";
 import { Terms } from "@/pages/Terms";
 import { RegisterVehicle } from "@/pages/RegisterVehicle";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { CrashOverlay } from "@/components/CrashOverlay";
+import { BottomNav } from "@/components/BottomNav";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
@@ -23,18 +25,17 @@ const queryClient = new QueryClient({
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+/* Pages that are public (no auth redirect) */
+const PUBLIC_PATHS = ["/register", "/privacy", "/terms"];
+
 function ProtectedRouter() {
   const { userId } = useAuth();
   const [location, setLocation] = useLocation();
 
   useEffect(() => {
-    if (
-      !userId &&
-      location !== "/register" &&
-      location !== "/privacy" &&
-      location !== "/terms" &&
-      !location.startsWith("/v/")
-    ) {
+    const isPublic =
+      PUBLIC_PATHS.includes(location) || location.startsWith("/v/");
+    if (!userId && !isPublic) {
       setLocation("/register");
     } else if (userId && location === "/register") {
       setLocation("/");
@@ -46,6 +47,7 @@ function ProtectedRouter() {
       <Route path="/register" component={Register} />
       <Route path="/register-vehicle" component={RegisterVehicle} />
       <Route path="/emergency-contacts" component={EmergencyContacts} />
+      <Route path="/settings" component={Settings} />
       <Route path="/v/:rokneId" component={BystanderPortal} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
@@ -56,13 +58,25 @@ function ProtectedRouter() {
 }
 
 function AppInner() {
-  const { userId, crashSecret } = useAuth();
-  const { triggered, lastKnownPosition, resetTrigger } = useKineticGuardian(!!userId);
+  const { userId, crashSecret, guardianEnabled } = useAuth();
+  const [location] = useLocation();
+
+  /* Guardian is only active when the user is fully authenticated (has
+     userId + crashSecret in localStorage) AND has explicitly enabled it. */
+  const guardianActive = !!userId && !!crashSecret && guardianEnabled;
+  const { triggered, lastKnownPosition, resetTrigger, triggerManually } = useKineticGuardian(guardianActive);
+
+  /* Show BottomNav on all authenticated, non-bystander pages */
+  const showNav =
+    !!userId && !location.startsWith("/v/") && location !== "/register";
 
   return (
     <>
       <WouterRouter base={BASE}>
         <ProtectedRouter />
+        {showNav && (
+          <BottomNav onSOSPress={triggerManually} />
+        )}
       </WouterRouter>
       <Toaster />
       <CrashOverlay
