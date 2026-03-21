@@ -1,0 +1,328 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/store/auth-context';
+import { useLocation } from 'wouter';
+import { 
+  useRegisterUser, 
+  useUpsertEmergencyContacts, 
+  useAddVehicle, 
+  useUpsertMedicalId, 
+  useUpdatePermissions,
+  PermissionStatus
+} from '@workspace/api-client-react';
+import { GlassCard } from '@/components/ui/glass-card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { 
+  Shield, User, Phone, Car, Heart, Activity, 
+  MapPin, Bell, Mic, CheckCircle2, ChevronRight 
+} from 'lucide-react';
+
+const TOTAL_STEPS = 5;
+
+export function Register() {
+  const { setUserId } = useAuth();
+  const [, setLocation] = useLocation();
+  const [step, setStep] = useState(1);
+  const [localUserId, setLocalUserId] = useState<string>('');
+
+  // API Mutations
+  const { mutateAsync: registerUser, isPending: isRegistering } = useRegisterUser();
+  const { mutateAsync: upsertContacts, isPending: isUpsertingContacts } = useUpsertEmergencyContacts();
+  const { mutateAsync: addVehicle, isPending: isAddingVehicle } = useAddVehicle();
+  const { mutateAsync: upsertMedical, isPending: isUpsertingMedical } = useUpsertMedicalId();
+  const { mutateAsync: updatePermissions, isPending: isUpdatingPermissions } = useUpdatePermissions();
+
+  // Form States
+  const [profile, setProfile] = useState({ name: '', email: '', phone: '' });
+  const [contacts, setContacts] = useState([
+    { name: '', relation: '', phone: '' },
+    { name: '', relation: '', phone: '' },
+    { name: '', relation: '', phone: '' }
+  ]);
+  const [vehicle, setVehicle] = useState({ plateNumber: '', make: '', model: '', color: '', year: '' });
+  const [medical, setMedical] = useState({ bloodType: '', allergies: '', criticalInfo: '' });
+  const [permissions, setPermissions] = useState({
+    location: PermissionStatus.not_requested,
+    motion: PermissionStatus.not_requested,
+    notifications: PermissionStatus.not_requested,
+    microphone: PermissionStatus.not_requested,
+  });
+
+  const handleNext = async () => {
+    try {
+      if (step === 1) {
+        const res = await registerUser({ data: profile });
+        setLocalUserId(res.id);
+        setStep(2);
+      } else if (step === 2) {
+        // Filter out empty contacts
+        const validContacts = contacts.filter(c => c.name && c.phone);
+        await upsertContacts({ userId: localUserId, data: { contacts: validContacts } });
+        setStep(3);
+      } else if (step === 3) {
+        await addVehicle({ 
+          userId: localUserId, 
+          data: { ...vehicle, year: vehicle.year ? parseInt(vehicle.year) : undefined } 
+        });
+        setStep(4);
+      } else if (step === 4) {
+        await upsertMedical({ userId: localUserId, data: medical });
+        setStep(5);
+      } else if (step === 5) {
+        await updatePermissions({ userId: localUserId, data: permissions });
+        // Finish Flow
+        setUserId(localUserId);
+        setLocation('/');
+      }
+    } catch (error) {
+      console.error("Step failed:", error);
+    }
+  };
+
+  const isPending = isRegistering || isUpsertingContacts || isAddingVehicle || isUpsertingMedical || isUpdatingPermissions;
+
+  const togglePermission = (key: keyof typeof permissions) => {
+    setPermissions(prev => ({
+      ...prev,
+      [key]: prev[key] === PermissionStatus.granted ? PermissionStatus.not_requested : PermissionStatus.granted
+    }));
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center pt-16 pb-24 px-4 sm:px-6 relative z-10">
+      
+      {/* Background Image Image from Requirements */}
+      <img 
+        src={`${import.meta.env.BASE_URL}images/bg-abstract.png`} 
+        alt="Background" 
+        className="fixed inset-0 w-full h-full object-cover opacity-15 pointer-events-none mix-blend-screen"
+      />
+
+      <div className="mb-10 text-center flex flex-col items-center relative z-20">
+        <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(6,182,212,0.2)] border border-primary/20">
+          <Shield className="w-8 h-8 text-primary" />
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">ROKNE Initialization</h1>
+        <p className="text-muted-foreground text-sm max-w-md">Secure your vehicle profile and active safety modules.</p>
+        
+        {/* Progress Bar */}
+        <div className="flex items-center gap-2 mt-8">
+          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+            <div key={i} className="flex items-center">
+              <div className={`h-2 rounded-full transition-all duration-500 ${i + 1 <= step ? 'w-8 bg-primary shadow-[0_0_10px_rgba(6,182,212,0.5)]' : 'w-4 bg-white/10'}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="w-full max-w-lg relative z-20">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+          >
+            <GlassCard>
+              
+              {/* STEP 1: USER PROFILE */}
+              {step === 1 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+                    <User className="text-primary w-5 h-5" />
+                    <h2 className="text-xl font-semibold text-white">Identity Core</h2>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Full Name</label>
+                      <Input value={profile.name} onChange={e => setProfile({...profile, name: e.target.value})} placeholder="John Doe" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Secure Email</label>
+                      <Input type="email" value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} placeholder="john@example.com" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Encrypted Phone</label>
+                      <Input type="tel" value={profile.phone} onChange={e => setProfile({...profile, phone: e.target.value})} placeholder="+1 (555) 000-0000" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: EMERGENCY CONTACTS */}
+              {step === 2 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+                    <Phone className="text-primary w-5 h-5" />
+                    <h2 className="text-xl font-semibold text-white">ICE Network</h2>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-4">Add up to 3 In-Case-of-Emergency contacts. These will be securely stored.</p>
+                  <div className="space-y-6">
+                    {contacts.map((contact, idx) => (
+                      <div key={idx} className="p-4 rounded-xl border border-white/5 bg-black/10 space-y-3">
+                        <div className="text-xs text-primary font-semibold">Priority {idx + 1}</div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <Input placeholder="Name" value={contact.name} onChange={e => {
+                            const newC = [...contacts]; newC[idx].name = e.target.value; setContacts(newC);
+                          }} />
+                          <Input placeholder="Relation" value={contact.relation} onChange={e => {
+                            const newC = [...contacts]; newC[idx].relation = e.target.value; setContacts(newC);
+                          }} />
+                        </div>
+                        <Input placeholder="Phone Number" value={contact.phone} onChange={e => {
+                            const newC = [...contacts]; newC[idx].phone = e.target.value; setContacts(newC);
+                          }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: VEHICLE PROFILE */}
+              {step === 3 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+                    <Car className="text-primary w-5 h-5" />
+                    <h2 className="text-xl font-semibold text-white">Vehicle Node</h2>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">License Plate</label>
+                      <Input className="font-mono uppercase text-lg" value={vehicle.plateNumber} onChange={e => setVehicle({...vehicle, plateNumber: e.target.value})} placeholder="XYZ-1234" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Make</label>
+                        <Input value={vehicle.make} onChange={e => setVehicle({...vehicle, make: e.target.value})} placeholder="Tesla" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Model</label>
+                        <Input value={vehicle.model} onChange={e => setVehicle({...vehicle, model: e.target.value})} placeholder="Model 3" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Color</label>
+                        <Input value={vehicle.color} onChange={e => setVehicle({...vehicle, color: e.target.value})} placeholder="Midnight Silver" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Year</label>
+                        <Input type="number" value={vehicle.year} onChange={e => setVehicle({...vehicle, year: e.target.value})} placeholder="2024" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 4: MEDICAL ID */}
+              {step === 4 && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+                    <div className="flex items-center gap-3">
+                      <Heart className="text-primary w-5 h-5" />
+                      <h2 className="text-xl font-semibold text-white">Medical ID</h2>
+                    </div>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] uppercase font-bold tracking-wider">
+                      <Lock className="w-3 h-3" />
+                      Encrypted
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Blood Type</label>
+                        <select 
+                          className="flex h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-foreground shadow-sm appearance-none focus:outline-none focus:border-primary/50"
+                          value={medical.bloodType}
+                          onChange={e => setMedical({...medical, bloodType: e.target.value})}
+                        >
+                          <option value="" className="bg-slate-900">Select...</option>
+                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => (
+                            <option key={bt} value={bt} className="bg-slate-900">{bt}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Allergies</label>
+                        <Input value={medical.allergies} onChange={e => setMedical({...medical, allergies: e.target.value})} placeholder="Penicillin, Peanuts..." />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Critical Medical Information</label>
+                      <textarea 
+                        className="flex min-h-[120px] w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-foreground shadow-sm transition-all focus-visible:outline-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/50 resize-none"
+                        value={medical.criticalInfo}
+                        onChange={e => setMedical({...medical, criticalInfo: e.target.value})}
+                        placeholder="Enter critical medical conditions, required medications, or pace maker presence. This data is encrypted at rest."
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 5: PERMISSIONS */}
+              {step === 5 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
+                    <Activity className="text-primary w-5 h-5" />
+                    <h2 className="text-xl font-semibold text-white">System Access</h2>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {[
+                      { key: 'location' as const, icon: MapPin, title: "Location (Always)", desc: "Required for velocity tracking & crash detection", req: true },
+                      { key: 'motion' as const, icon: Activity, title: "Motion & Fitness", desc: "Required for accelerometer G-force monitoring", req: true },
+                      { key: 'notifications' as const, icon: Bell, title: "Notifications", desc: "Required for real-time safety alerts", req: true },
+                      { key: 'microphone' as const, icon: Mic, title: "Microphone", desc: "Optional. Detects high-decibel impact sounds", req: false },
+                    ].map(p => {
+                      const Icon = p.icon;
+                      const isGranted = permissions[p.key] === PermissionStatus.granted;
+                      return (
+                        <div 
+                          key={p.key} 
+                          onClick={() => togglePermission(p.key)}
+                          className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between group
+                            ${isGranted ? 'bg-primary/5 border-primary/40' : 'bg-black/20 border-white/5 hover:border-white/20'}`}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`p-2 rounded-lg ${isGranted ? 'bg-primary/20 text-primary' : 'bg-white/5 text-muted-foreground group-hover:text-white'}`}>
+                              <Icon className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className={`font-semibold text-sm ${isGranted ? 'text-white' : 'text-slate-200'}`}>{p.title}</span>
+                                {p.req && <span className="text-[10px] uppercase tracking-wider font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">Required</span>}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">{p.desc}</p>
+                            </div>
+                          </div>
+                          <div className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors
+                            ${isGranted ? 'bg-primary border-primary text-primary-foreground' : 'border-white/20 bg-transparent'}`}>
+                            {isGranted && <CheckCircle2 className="w-4 h-4" />}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
+                <Button 
+                  onClick={handleNext} 
+                  isLoading={isPending}
+                  className="w-full sm:w-auto min-w-[140px]"
+                >
+                  {step === 5 ? "Initialize ROKNE" : "Continue"}
+                  {step !== 5 && <ChevronRight className="ml-2 w-4 h-4" />}
+                </Button>
+              </div>
+            </GlassCard>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}

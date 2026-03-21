@@ -1,0 +1,10 @@
+packages:
+  "framer-motion": "For smooth step transitions and premium animations during registration flow"
+  "clsx": "Utility for conditionally joining classNames"
+  "tailwind-merge": "Utility to merge tailwind classes without style conflicts"
+  "lucide-react": "Security and architectural iconography"
+
+images:
+  - path: "artifacts/rokne/public/images/bg-abstract.png"
+    description: "Deep charcoal navy dark background with very subtle elegant glowing cyan architectural geometric lines, minimal, clean, 8k resolution, professional security aesthetic"
+    aspect_ratio: "16:9"

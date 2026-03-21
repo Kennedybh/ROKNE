@@ -1,15 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ROKNE Vehicle Privacy & Active Safety API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User registration and profile
+  - name: vehicles
+    description: Vehicle profile management
+  - name: emergency-contacts
+    description: ICE (In Case of Emergency) contacts
+  - name: medical
+    description: Medical ID management
+  - name: permissions
+    description: Permissions status
 paths:
   /healthz:
     get:
@@ -24,6 +33,239 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/register:
+    post:
+      operationId: registerUser
+      tags: [users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserRequest"
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "409":
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{userId}:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{userId}/emergency-contacts:
+    get:
+      operationId: getEmergencyContacts
+      tags: [emergency-contacts]
+      summary: Get ICE contacts for user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of emergency contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmergencyContact"
+    post:
+      operationId: upsertEmergencyContacts
+      tags: [emergency-contacts]
+      summary: Create or update ICE contacts (up to 3)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contacts:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/EmergencyContactInput"
+                  maxItems: 3
+              required:
+                - contacts
+      responses:
+        "200":
+          description: Contacts saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmergencyContact"
+
+  /users/{userId}/vehicles:
+    get:
+      operationId: getUserVehicles
+      tags: [vehicles]
+      summary: Get vehicles for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleProfile"
+    post:
+      operationId: addVehicle
+      tags: [vehicles]
+      summary: Add a vehicle to a user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Vehicle added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleProfile"
+
+  /users/{userId}/medical:
+    get:
+      operationId: getMedicalId
+      tags: [medical]
+      summary: Get medical ID for user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Medical ID record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalId"
+    put:
+      operationId: upsertMedicalId
+      tags: [medical]
+      summary: Create or update medical ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicalIdInput"
+      responses:
+        "200":
+          description: Medical ID saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalId"
+
+  /users/{userId}/permissions:
+    get:
+      operationId: getPermissions
+      tags: [permissions]
+      summary: Get permission statuses for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Permission statuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionsStatus"
+    put:
+      operationId: updatePermissions
+      tags: [permissions]
+      summary: Update permission statuses
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionsStatus"
+      responses:
+        "200":
+          description: Permissions updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionsStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +276,202 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message
+
+    RegisterUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+      required:
+        - name
+        - email
+        - phone
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          description: Masked/encrypted phone representation
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - createdAt
+
+    EmergencyContactInput:
+      type: object
+      properties:
+        name:
+          type: string
+        relation:
+          type: string
+        phone:
+          type: string
+      required:
+        - name
+        - relation
+        - phone
+
+    EmergencyContact:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        name:
+          type: string
+        relation:
+          type: string
+        phone:
+          type: string
+        order:
+          type: integer
+          minimum: 1
+          maximum: 3
+      required:
+        - id
+        - userId
+        - name
+        - relation
+        - phone
+        - order
+
+    VehicleInput:
+      type: object
+      properties:
+        plateNumber:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        color:
+          type: string
+        year:
+          type: integer
+      required:
+        - plateNumber
+        - make
+        - model
+        - color
+
+    VehicleProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        rokneId:
+          type: string
+          description: Unique ROKNE UUID for the vehicle
+        plateNumber:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        color:
+          type: string
+        year:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - rokneId
+        - plateNumber
+        - make
+        - model
+        - color
+        - createdAt
+
+    MedicalIdInput:
+      type: object
+      properties:
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        criticalInfo:
+          type: string
+          description: Encrypted critical medical information
+      required:
+        - criticalInfo
+
+    MedicalId:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        criticalInfo:
+          type: string
+          description: Encrypted critical medical information (redacted in response)
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - criticalInfo
+        - updatedAt
+
+    PermissionStatus:
+      type: string
+      enum:
+        - granted
+        - denied
+        - not_requested
+        - restricted
+
+    PermissionsStatus:
+      type: object
+      properties:
+        location:
+          $ref: "#/components/schemas/PermissionStatus"
+        motion:
+          $ref: "#/components/schemas/PermissionStatus"
+        notifications:
+          $ref: "#/components/schemas/PermissionStatus"
+        microphone:
+          $ref: "#/components/schemas/PermissionStatus"
+      required:
+        - location
+        - motion
+        - notifications
+        - microphone
