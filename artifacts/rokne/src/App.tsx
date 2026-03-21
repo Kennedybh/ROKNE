@@ -8,6 +8,7 @@ import { Dashboard } from "@/pages/Dashboard";
 import { BystanderPortal } from "@/pages/BystanderPortal";
 import { Privacy } from "@/pages/Privacy";
 import { Terms } from "@/pages/Terms";
+import { RegisterVehicle } from "@/pages/RegisterVehicle";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
@@ -42,6 +43,7 @@ function ProtectedRouter() {
   return (
     <Switch>
       <Route path="/register" component={Register} />
+      <Route path="/register-vehicle" component={RegisterVehicle} />
       <Route path="/v/:rokneId" component={BystanderPortal} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
