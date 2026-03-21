@@ -1,0 +1,39 @@
+Task: Total UI/UX Redesign for Universal Accessibility & Trust
+
+1. The "Everyday Guardian" Color Palette (Light Mode Default):
+
+Transition the app from the dark "Midnight" theme to a pristine, friendly Light Theme.
+
+App Background: Soft, clean off-white (#F8FAFC or Slate 50).
+
+Card/Container Backgrounds: Pure White (#FFFFFF) with a very soft, diffuse drop shadow (box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05)).
+
+Primary Action Color: Replace the neon cyan with a warm, trustworthy Vibrant Indigo (#4F46E5 or #6366F1).
+
+Text Colors: Primary text should be Deep Slate (#0F172A) for maximum readability, and secondary text should be a softer Gray (#64748B).
+
+2. Typography & Readability (Friendly & Clear):
+
+Font Family: Use a clean, modern sans-serif like Outfit, SF Pro, or keep Inter but soften the weights.
+
+Sizing: Increase the base font size to 16px everywhere. Make labels and instructions crystal clear. Avoid tiny 12px text.
+
+Logo: Soften the ROKNE logo. Use a slightly rounded, bold font. Instead of an aggressive shield, use a minimalist, friendly checkmark or a smooth circle icon in Indigo.
+
+3. Friendly Shapes & Textures:
+
+Border Radiuses: Change all sharp corners to smooth, rounded edges (border-radius: 16px or 20px for large cards, 12px for buttons).
+
+Inputs: Make text input fields larger and taller (minimum 48px height) so they are easy to tap with any thumb size. Give them a soft gray border that turns Indigo when tapped.
+
+4. Navigation & Button Refinements:
+
+Primary Buttons: Solid Indigo background, White text, fully rounded (pill-shaped or heavy 16px radius). Add a subtle hover/tap scale effect so it feels responsive.
+
+The SOS Button: Keep it Red so it’s obvious it’s for emergencies, but use a softer, modern "Coral Red" (#EF4444) so it doesn't look like a harsh warning error.
+
+Bottom Nav Bar: Pure white background, soft gray icons that turn Indigo when active. Add a tiny text label under each icon (Home, Garage, Scan, SOS, Profile) so users don't have to guess what the icons mean.
+
+5. Language & Tone:
+
+Update UI text to be welcoming. Change "IDENTITY CORE" to "Your Profile". Change "KINETIC GUARDIAN" to "Crash Detection". Use plain, everyday language.

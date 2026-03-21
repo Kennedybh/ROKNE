@@ -14,33 +14,36 @@ import { FounderBadge } from '@/components/NetworkExpandedOverlay';
 import { prewarmAudioContext } from '@/components/CrashOverlay';
 
 /* ─── Design tokens ──────────────────────────────────────────────────────── */
-const BG = '#020617';
+const BG = '#F8FAFC';
+const TEXT = '#0F172A';
+const MUTED = '#64748B';
+const BORDER = '#E2E8F0';
+const INDIGO = '#4F46E5';
 const HEADING: React.CSSProperties = { fontFamily: 'Montserrat, sans-serif' };
 const BODY: React.CSSProperties = { fontFamily: 'Inter, sans-serif' };
 
 const SECTION_LABEL: React.CSSProperties = {
   ...BODY,
-  fontSize: 10,
+  fontSize: 11,
   fontWeight: 700,
-  letterSpacing: '0.2em',
+  letterSpacing: '0.16em',
   textTransform: 'uppercase',
-  color: 'rgba(192,192,192,0.35)',
+  color: '#94A3B8',
   padding: '0 4px 8px',
 };
 
 const CARD: React.CSSProperties = {
-  background: 'rgba(15,23,42,0.72)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-  border: '0.5px solid rgba(255,255,255,0.08)',
+  background: '#FFFFFF',
+  border: `1px solid ${BORDER}`,
   borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
 };
 
 const ROW: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  padding: '13px 16px',
+  padding: '14px 16px',
   gap: 12,
   background: 'none',
   border: 'none',
@@ -50,20 +53,20 @@ const ROW: React.CSSProperties = {
 };
 
 const ROW_SEP: React.CSSProperties = {
-  height: '0.5px',
-  background: 'rgba(255,255,255,0.05)',
+  height: 1,
+  background: BORDER,
   margin: '0 16px',
 };
 
-/* ─── CyanToggle ──────────────────────────────────────────────────────────── */
-function CyanToggle({ enabled, onToggle, disabled }: { enabled: boolean; onToggle: () => void; disabled?: boolean }) {
+/* ─── IndigoToggle ─────────────────────────────────────────────────────────── */
+function IndigoToggle({ enabled, onToggle, disabled }: { enabled: boolean; onToggle: () => void; disabled?: boolean }) {
   return (
     <button
       onClick={(e) => { e.stopPropagation(); if (!disabled) onToggle(); }}
       disabled={disabled}
       style={{
         width: 44, height: 24, borderRadius: 12, border: 'none',
-        background: enabled ? '#22D3EE' : 'rgba(255,255,255,0.1)',
+        background: enabled ? INDIGO : '#E2E8F0',
         position: 'relative', flexShrink: 0, cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background 0.25s ease', opacity: disabled ? 0.5 : 1,
       }}
@@ -72,7 +75,7 @@ function CyanToggle({ enabled, onToggle, disabled }: { enabled: boolean; onToggl
         width: 18, height: 18, borderRadius: '50%', background: '#fff',
         position: 'absolute', top: 3, left: enabled ? 23 : 3,
         transition: 'left 0.22s ease',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
       }} />
     </button>
   );
@@ -98,25 +101,25 @@ function RowItem({ icon: Icon, label, sub, right, onClick, isLast, accent }: Row
       >
         {Icon && (
           <div style={{
-            width: 30, height: 30, borderRadius: 8, flexShrink: 0,
-            background: accent ? 'rgba(34,211,238,0.08)' : 'rgba(255,255,255,0.04)',
-            border: `0.5px solid ${accent ? 'rgba(34,211,238,0.18)' : 'rgba(255,255,255,0.07)'}`,
+            width: 32, height: 32, borderRadius: 9, flexShrink: 0,
+            background: accent ? 'rgba(79,70,229,0.07)' : '#F8FAFC',
+            border: `1px solid ${accent ? 'rgba(79,70,229,0.18)' : BORDER}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Icon size={14} color={accent ? '#22D3EE' : '#94A3B8'} />
+            <Icon size={15} color={accent ? INDIGO : MUTED} />
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ ...BODY, fontSize: 14, fontWeight: 500, color: '#E2E8F0', margin: 0, lineHeight: 1.2 }}>
+          <p style={{ ...BODY, fontSize: 15, fontWeight: 500, color: TEXT, margin: 0, lineHeight: 1.2 }}>
             {label}
           </p>
           {sub && (
-            <p style={{ ...BODY, fontSize: 11, color: '#475569', margin: '2px 0 0', lineHeight: 1.3 }}>
+            <p style={{ ...BODY, fontSize: 12, color: MUTED, margin: '2px 0 0', lineHeight: 1.3 }}>
               {sub}
             </p>
           )}
         </div>
-        {right !== undefined ? right : onClick ? <ChevronRight size={14} color="#334155" /> : null}
+        {right !== undefined ? right : onClick ? <ChevronRight size={15} color="#CBD5E1" /> : null}
       </div>
       {!isLast && <div style={ROW_SEP} />}
     </>
@@ -153,7 +156,7 @@ function SystemLogsPanel({ userId, crashSecret }: { userId: string | null; crash
         sub="Messaging events, crash alerts, bystander pings"
         onClick={toggle}
         isLast
-        right={<ChevronDown size={14} color="#334155" style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
+        right={<ChevronDown size={15} color="#CBD5E1" style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
       />
       <AnimatePresence>
         {expanded && (
@@ -161,28 +164,28 @@ function SystemLogsPanel({ userId, crashSecret }: { userId: string | null; crash
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            style={{ overflow: 'hidden', borderTop: '0.5px solid rgba(255,255,255,0.05)' }}
+            style={{ overflow: 'hidden', borderTop: `1px solid ${BORDER}` }}
           >
             <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, padding: 14 }}>
               {loading ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: 16 }}>
-                  <Loader2 size={18} color="#22D3EE" className="animate-spin" />
+                  <Loader2 size={18} color={INDIGO} className="animate-spin" />
                 </div>
               ) : logs.length === 0 ? (
-                <p style={{ ...BODY, fontSize: 12, color: '#334155', textAlign: 'center', padding: '12px 0' }}>
+                <p style={{ ...BODY, fontSize: 13, color: MUTED, textAlign: 'center', padding: '12px 0' }}>
                   No events yet.
                 </p>
               ) : logs.map((log) => (
-                <div key={log.id} style={{ padding: '8px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.25)', border: '0.5px solid rgba(255,255,255,0.05)' }}>
+                <div key={log.id} style={{ padding: '8px 12px', borderRadius: 10, background: '#F8FAFC', border: `1px solid ${BORDER}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3 }}>
-                    <span style={{ padding: '1px 5px', borderRadius: 3, background: 'rgba(34,211,238,0.08)', color: '#22D3EE', ...BODY, fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                    <span style={{ padding: '2px 6px', borderRadius: 4, background: 'rgba(79,70,229,0.08)', color: INDIGO, ...BODY, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                       {log.type}
                     </span>
-                    <span style={{ ...BODY, fontSize: 10, color: '#334155' }}>
+                    <span style={{ ...BODY, fontSize: 11, color: '#94A3B8' }}>
                       {new Date(log.createdAt).toLocaleTimeString()}
                     </span>
                   </div>
-                  <p style={{ ...BODY, fontSize: 12, color: '#94A3B8', margin: 0, lineHeight: 1.5 }}>{log.message}</p>
+                  <p style={{ ...BODY, fontSize: 13, color: MUTED, margin: 0, lineHeight: 1.5 }}>{log.message}</p>
                 </div>
               ))}
             </div>
@@ -253,7 +256,7 @@ function AccountPanel({ userId, toast }: { userId: string | null; toast: ReturnT
         onClick={toggle}
         isLast
         accent
-        right={<ChevronDown size={14} color="#334155" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
+        right={<ChevronDown size={15} color="#CBD5E1" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
       />
       <AnimatePresence>
         {open && (
@@ -261,33 +264,33 @@ function AccountPanel({ userId, toast }: { userId: string | null; toast: ReturnT
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            style={{ overflow: 'hidden', borderTop: '0.5px solid rgba(255,255,255,0.05)' }}
+            style={{ overflow: 'hidden', borderTop: `1px solid ${BORDER}` }}
           >
-            <div style={{ padding: '16px 16px 18px' }}>
+            <div style={{ padding: '16px 16px 20px', background: '#FAFAFA' }}>
               {loadingProfile ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: 16 }}>
-                  <Loader2 size={18} color="#22D3EE" className="animate-spin" />
+                  <Loader2 size={18} color={INDIGO} className="animate-spin" />
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {/* Name */}
                   <div>
-                    <p style={{ ...BODY, fontSize: 10, color: 'rgba(192,192,192,0.4)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 6 }}>Display Name</p>
+                    <p style={{ ...BODY, fontSize: 12, color: MUTED, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 7 }}>Display Name</p>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <input
                         value={name}
                         onChange={e => setName(e.target.value)}
                         placeholder="Your name"
-                        style={{ flex: 1, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: `1px solid ${isFocused ? '#22D3EE' : 'rgba(255,255,255,0.1)'}`, color: '#F8FAFC', ...BODY, fontSize: 14, outline: 'none' }}
+                        style={{ flex: 1, padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: `1.5px solid ${isFocused ? INDIGO : BORDER}`, color: TEXT, ...BODY, fontSize: 14, outline: 'none', minHeight: 48 }}
                         onFocus={() => setIsFocused(true)}
                         onBlur={() => setIsFocused(false)}
                       />
                       <button
                         onClick={saveName}
                         disabled={saving}
-                        style={{ padding: '10px 14px', borderRadius: 10, border: 'none', background: '#22D3EE', color: '#020617', ...HEADING, fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, letterSpacing: '0.06em' }}
+                        style={{ padding: '12px 14px', borderRadius: 10, border: 'none', background: INDIGO, color: '#FFFFFF', ...HEADING, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
                       >
-                        {saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
+                        {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                         Save
                       </button>
                     </div>
@@ -295,15 +298,15 @@ function AccountPanel({ userId, toast }: { userId: string | null; toast: ReturnT
                   {/* Email (read-only) */}
                   {email && (
                     <div>
-                      <p style={{ ...BODY, fontSize: 10, color: 'rgba(192,192,192,0.4)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 6 }}>Email (via Replit)</p>
-                      <p style={{ ...BODY, fontSize: 13, color: 'rgba(192,192,192,0.5)', padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '0.5px solid rgba(255,255,255,0.06)', margin: 0 }}>
+                      <p style={{ ...BODY, fontSize: 12, color: MUTED, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 7 }}>Email (via Replit)</p>
+                      <p style={{ ...BODY, fontSize: 14, color: MUTED, padding: '12px 14px', borderRadius: 10, background: '#FFFFFF', border: `1px solid ${BORDER}`, margin: 0 }}>
                         {email}
                       </p>
                     </div>
                   )}
                   {/* Phone */}
                   <div>
-                    <p style={{ ...BODY, fontSize: 10, color: 'rgba(192,192,192,0.4)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 6 }}>Phone Number</p>
+                    <p style={{ ...BODY, fontSize: 12, color: MUTED, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 7 }}>Phone Number</p>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
                       <div style={{ flex: 1 }}>
                         <PhoneInput value={phone} onChange={(e164, valid) => { setPhone(e164); setPhoneValid(valid); }} />
@@ -311,9 +314,9 @@ function AccountPanel({ userId, toast }: { userId: string | null; toast: ReturnT
                       <button
                         onClick={savePhone}
                         disabled={savingPhone || !phone || !phoneValid}
-                        style={{ padding: '10px 14px', borderRadius: 10, border: 'none', background: phone && phoneValid ? '#22D3EE' : 'rgba(34,211,238,0.15)', color: phone && phoneValid ? '#020617' : 'rgba(34,211,238,0.4)', ...HEADING, fontSize: 11, fontWeight: 700, cursor: phone && phoneValid ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 5, letterSpacing: '0.06em', flexShrink: 0 }}
+                        style={{ padding: '12px 14px', borderRadius: 10, border: 'none', background: phone && phoneValid ? INDIGO : '#E2E8F0', color: phone && phoneValid ? '#FFFFFF' : MUTED, ...HEADING, fontSize: 12, fontWeight: 700, cursor: phone && phoneValid ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}
                       >
-                        {savingPhone ? <Loader2 size={12} className="animate-spin" /> : <Phone size={12} />}
+                        {savingPhone ? <Loader2 size={13} className="animate-spin" /> : <Phone size={13} />}
                         Save
                       </button>
                     </div>
@@ -341,30 +344,30 @@ interface PermDef {
 }
 
 function PermissionRow({ perm, status, onRequest }: { perm: PermDef; status: PermStatus; onRequest: () => void }) {
-  const statusColor = status === 'granted' ? '#22D3EE' : status === 'denied' ? '#f87171' : 'rgba(192,192,192,0.4)';
-  const statusLabel = status === 'granted' ? 'Granted' : status === 'denied' ? 'Denied' : status === 'info' ? 'Info' : 'Not set';
+  const statusColor = status === 'granted' ? '#16A34A' : status === 'denied' ? '#DC2626' : MUTED;
+  const statusLabel = status === 'granted' ? 'Granted' : status === 'denied' ? 'Denied' : status === 'info' ? 'Info' : 'Allow';
   const Icon = perm.icon;
 
   return (
-    <div style={{ padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(34,211,238,0.07)', border: '0.5px solid rgba(34,211,238,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <Icon size={16} color="#22D3EE" />
+    <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(79,70,229,0.06)', border: '1px solid rgba(79,70,229,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon size={16} color={INDIGO} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, fontWeight: 600, color: '#F8FAFC', margin: 0 }}>{perm.label}</p>
-        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.5)', margin: '2px 0 0', lineHeight: 1.5 }}>{perm.reason}</p>
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, fontWeight: 600, color: TEXT, margin: 0 }}>{perm.label}</p>
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: MUTED, margin: '2px 0 0', lineHeight: 1.5 }}>{perm.reason}</p>
       </div>
       {perm.infoOnly ? (
-        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.35)', flexShrink: 0 }}>Required</span>
+        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#94A3B8', flexShrink: 0 }}>Required</span>
       ) : (
         <button
           onClick={onRequest}
           style={{
             padding: '5px 12px', borderRadius: 8, cursor: 'pointer', flexShrink: 0,
-            background: status === 'granted' ? 'rgba(34,211,238,0.06)' : status === 'denied' ? 'rgba(239,68,68,0.06)' : 'rgba(34,211,238,0.1)',
-            border: `0.5px solid ${statusColor}`,
+            background: status === 'granted' ? 'rgba(22,163,74,0.07)' : status === 'denied' ? 'rgba(220,38,38,0.06)' : 'rgba(79,70,229,0.07)',
+            border: `1px solid ${statusColor === MUTED ? BORDER : statusColor + '40'}`,
             color: statusColor,
-            fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
+            fontFamily: 'Inter, sans-serif', fontSize: 12, fontWeight: 600,
           }}
         >
           {statusLabel}
@@ -399,7 +402,7 @@ function PermissionsPanel() {
       key: 'location',
       icon: MapPin,
       label: 'Location — Always Allow',
-      reason: 'Required by Kinetic Guardian to detect crashes and send your position to emergency contacts.',
+      reason: 'Required by crash detection to send your position to emergency contacts.',
       request: async () => {
         return new Promise(resolve => {
           navigator.geolocation.getCurrentPosition(
@@ -414,7 +417,7 @@ function PermissionsPanel() {
       key: 'camera',
       icon: Camera,
       label: 'Camera',
-      reason: 'Required for the central QR scanner to identify ROKNE tags.',
+      reason: 'Required for the QR scanner to identify ROKNE tags.',
       request: async () => {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -445,8 +448,8 @@ function PermissionsPanel() {
     {
       key: 'notifications',
       icon: Bell,
-      label: 'Notifications / Background',
-      reason: 'Allows crash SOS alerts and bystander pings to reach you even when the screen is off.',
+      label: 'Notifications',
+      reason: 'Allows crash SOS alerts and bystander pings to reach you.',
       request: async () => {
         if (!('Notification' in window)) return 'denied';
         const result = await Notification.requestPermission();
@@ -457,14 +460,14 @@ function PermissionsPanel() {
       key: 'background',
       icon: Wifi,
       label: 'Background Execution',
-      reason: 'Add ROKNE to your home screen (PWA) so the Privacy Shield monitors you even when the browser is closed.',
+      reason: 'Install ROKNE to your home screen so the privacy shield works even when the browser is closed.',
       infoOnly: true,
     },
     {
       key: 'overlay',
       icon: Layers,
       label: 'Screen Overlay (PWA)',
-      reason: 'The crash SOS countdown appears over other content when a collision is detected. Install the app as a PWA for full overlay support.',
+      reason: 'The crash SOS countdown appears over other content when a collision is detected.',
       infoOnly: true,
     },
   ];
@@ -481,15 +484,15 @@ function PermissionsPanel() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 8px', borderBottom: '0.5px solid rgba(255,255,255,0.05)' }}>
-        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.5)' }}>Safety permissions status</span>
-        <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: granted === total ? '#22D3EE' : '#f59e0b', letterSpacing: '0.08em' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 8px', borderBottom: `1px solid ${BORDER}` }}>
+        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: MUTED }}>Safety permissions</span>
+        <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 13, fontWeight: 700, color: granted === total ? '#16A34A' : '#F59E0B' }}>
           {granted}/{total} Active
         </span>
       </div>
       {PERMS.map((perm, i) => (
         <React.Fragment key={perm.key}>
-          {i > 0 && <div style={{ height: '0.5px', background: 'rgba(255,255,255,0.04)', margin: '0 16px' }} />}
+          {i > 0 && <div style={{ height: 1, background: BORDER, margin: '0 16px' }} />}
           <PermissionRow perm={perm} status={statuses[perm.key]} onRequest={() => handleRequest(perm)} />
         </React.Fragment>
       ))}
@@ -503,20 +506,14 @@ export function Settings() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
-  /* user profile (for avatar) */
   const [displayName, setDisplayName] = useState('');
   const [displayEmail, setDisplayEmail] = useState('');
   const [loadingAvatar, setLoadingAvatar] = useState(true);
-
-  /* referral tier */
   const [referralCount, setReferralCount] = useState(0);
 
-  /* notification toggles */
   const [notifSOS, setNotifSOS] = useState(true);
   const [notifParking, setNotifParking] = useState(true);
   const [notifSystem, setNotifSystem] = useState(false);
-
-  /* privacy toggles */
   const [bystanderVisible, setBystanderVisible] = useState(true);
 
   useEffect(() => {
@@ -541,7 +538,6 @@ export function Settings() {
     : '?';
 
   const handleLogout = () => { logout(); navigate('/register'); };
-
   const handleInvite = () => navigate('/invite');
 
   const handleGuardianToggle = async () => {
@@ -552,8 +548,6 @@ export function Settings() {
         await (DeviceMotionEvent as any).requestPermission();
       }
     } catch {}
-    /* Pre-warm the AudioContext now while we have a user gesture,
-       so it can play instantly if a crash is detected later */
     prewarmAudioContext();
     setGuardianEnabled(true);
   };
@@ -561,61 +555,60 @@ export function Settings() {
   return (
     <div style={{ minHeight: '100vh', background: BG, paddingBottom: 90 }}>
 
-      {/* ── Sticky header ── */}
+      {/* Sticky header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(2,6,23,0.92)',
+        background: 'rgba(248,250,252,0.95)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '0.5px solid rgba(255,255,255,0.06)',
+        borderBottom: `1px solid ${BORDER}`,
         padding: '0 20px',
       }}>
         <div style={{ maxWidth: 480, margin: '0 auto', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: '#F8FAFC', margin: 0 }}>ROKNE</p>
-          <p style={{ ...BODY, fontSize: 12, fontWeight: 600, color: '#475569', letterSpacing: '0.1em', textTransform: 'uppercase', margin: 0 }}>Settings</p>
+          <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: TEXT, margin: 0 }}>ROKNE</p>
+          <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: MUTED, margin: 0 }}>Profile</p>
         </div>
       </div>
 
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '24px 20px' }}>
 
-        {/* ── USER PROFILE CARD ── */}
+        {/* USER PROFILE CARD */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          style={{ ...CARD, padding: '20px', marginBottom: 28, display: 'flex', alignItems: 'center', gap: 16 }}
+          style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 20, boxShadow: '0 4px 20px rgba(0,0,0,0.05)', padding: '20px', marginBottom: 28, display: 'flex', alignItems: 'center', gap: 16 }}
         >
-          {/* Avatar */}
           <div style={{
             width: 56, height: 56, borderRadius: '50%', flexShrink: 0,
-            background: 'linear-gradient(135deg, rgba(34,211,238,0.2), rgba(34,211,238,0.05))',
-            border: '1.5px solid rgba(34,211,238,0.3)',
+            background: 'linear-gradient(135deg, rgba(79,70,229,0.15), rgba(79,70,229,0.05))',
+            border: `1.5px solid rgba(79,70,229,0.25)`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {loadingAvatar ? (
-              <Loader2 size={18} color="#22D3EE" className="animate-spin" />
+              <Loader2 size={18} color={INDIGO} className="animate-spin" />
             ) : (
-              <span style={{ ...HEADING, fontSize: 18, fontWeight: 800, color: '#22D3EE', letterSpacing: '0.04em' }}>
+              <span style={{ ...HEADING, fontSize: 18, fontWeight: 800, color: INDIGO }}>
                 {initials}
               </span>
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 }}>
-              <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: '#F8FAFC', margin: 0, letterSpacing: '0.02em' }}>
+              <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: TEXT, margin: 0 }}>
                 {displayName || 'ROKNE User'}
               </p>
               {referralCount > 0 && <FounderBadge count={referralCount} compact />}
             </div>
-            <p style={{ ...BODY, fontSize: 12, color: '#475569', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <p style={{ ...BODY, fontSize: 13, color: MUTED, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {displayEmail || 'No email on file'}
             </p>
           </div>
           {!crashSecret && (
-            <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b', flexShrink: 0, boxShadow: '0 0 6px #f59e0b' }} />
+            <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B', flexShrink: 0, boxShadow: '0 0 6px #F59E0B' }} />
           )}
         </motion.div>
 
-        {/* ── ACCOUNT ── */}
+        {/* ACCOUNT */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Account</p>
           <div style={CARD}>
@@ -623,34 +616,34 @@ export function Settings() {
           </div>
         </motion.div>
 
-        {/* ── SAFETY ── */}
+        {/* SAFETY */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Safety</p>
           <div style={CARD}>
             <RowItem
               icon={Zap}
-              label="Kinetic Guardian"
-              sub={guardianEnabled ? 'Active · Monitoring crashes' : 'Inactive'}
+              label="Crash Detection"
+              sub={guardianEnabled ? 'Active · Monitoring impacts' : 'Inactive — tap to enable'}
               accent={guardianEnabled}
-              right={<CyanToggle enabled={guardianEnabled} onToggle={handleGuardianToggle} />}
+              right={<IndigoToggle enabled={guardianEnabled} onToggle={handleGuardianToggle} />}
             />
             <RowItem
               icon={Users}
               label="Emergency Contacts"
-              sub="Manage ICE contacts"
+              sub="Manage your ICE contacts"
               onClick={() => navigate('/emergency-contacts')}
             />
             <RowItem
               icon={ChevronRight as React.ElementType}
               label="Register Vehicle"
-              sub="Add or update vehicle node"
+              sub="Add or update a vehicle"
               onClick={() => navigate('/register-vehicle')}
               isLast
             />
           </div>
         </motion.div>
 
-        {/* ── PRIVACY ── */}
+        {/* PRIVACY */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Privacy</p>
           <div style={CARD}>
@@ -658,7 +651,7 @@ export function Settings() {
               icon={Eye}
               label="Bystander Portal"
               sub="Allow public access to your vehicle QR tag"
-              right={<CyanToggle enabled={bystanderVisible} onToggle={() => setBystanderVisible(v => !v)} />}
+              right={<IndigoToggle enabled={bystanderVisible} onToggle={() => setBystanderVisible(v => !v)} />}
             />
             <RowItem
               icon={Shield}
@@ -676,7 +669,7 @@ export function Settings() {
           </div>
         </motion.div>
 
-        {/* ── NOTIFICATIONS ── */}
+        {/* NOTIFICATIONS */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Notifications</p>
           <div style={CARD}>
@@ -684,26 +677,26 @@ export function Settings() {
               icon={Bell}
               label="SOS Alerts"
               sub="Critical crash detection notifications"
-              right={<CyanToggle enabled={notifSOS} onToggle={() => setNotifSOS(v => !v)} />}
+              right={<IndigoToggle enabled={notifSOS} onToggle={() => setNotifSOS(v => !v)} />}
               accent
             />
             <RowItem
               icon={Bell}
               label="Parking Reminders"
               sub="Bystander pings and vehicle alerts"
-              right={<CyanToggle enabled={notifParking} onToggle={() => setNotifParking(v => !v)} />}
+              right={<IndigoToggle enabled={notifParking} onToggle={() => setNotifParking(v => !v)} />}
             />
             <RowItem
               icon={Bell}
-              label="System Updates"
-              sub="App and feature announcements"
-              right={<CyanToggle enabled={notifSystem} onToggle={() => setNotifSystem(v => !v)} />}
+              label="App Updates"
+              sub="New features and announcements"
+              right={<IndigoToggle enabled={notifSystem} onToggle={() => setNotifSystem(v => !v)} />}
               isLast
             />
           </div>
         </motion.div>
 
-        {/* ── PREFERENCES ── */}
+        {/* PREFERENCES */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Preferences</p>
           <div style={CARD}>
@@ -713,8 +706,8 @@ export function Settings() {
               sub="Arabic · Nepali · Coming soon"
               right={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ ...BODY, fontSize: 13, color: '#475569' }}>English</span>
-                  <ChevronRight size={14} color="#334155" />
+                  <span style={{ ...BODY, fontSize: 13, color: MUTED }}>English</span>
+                  <ChevronRight size={14} color="#CBD5E1" />
                 </div>
               }
               isLast
@@ -722,14 +715,14 @@ export function Settings() {
           </div>
         </motion.div>
 
-        {/* ── SUPPORT ── */}
+        {/* SUPPORT */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Support</p>
           <div style={CARD}>
             <RowItem
               icon={HelpCircle}
               label="Help & Feedback"
-              sub="Report issues or share feedback"
+              sub="Report an issue or share feedback"
               onClick={() => toast({ title: 'Support coming soon', description: 'Email support@rokne.app for now.', duration: 4000 })}
               accent
             />
@@ -743,7 +736,7 @@ export function Settings() {
           </div>
         </motion.div>
 
-        {/* ── SAFETY PERMISSIONS ── */}
+        {/* SAFETY PERMISSIONS */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.17 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>Safety Permissions</p>
           <div style={CARD}>
@@ -751,33 +744,32 @@ export function Settings() {
           </div>
         </motion.div>
 
-        {/* ── ABOUT ── */}
+        {/* ABOUT */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} style={{ marginBottom: 24 }}>
           <p style={SECTION_LABEL}>About</p>
           <div style={CARD}>
             <RowItem
               icon={Info}
               label="Version"
-              right={<span style={{ ...BODY, fontSize: 13, color: '#334155' }}>1.0.0-beta</span>}
+              right={<span style={{ ...BODY, fontSize: 13, color: MUTED }}>1.0.0-beta</span>}
               sub="ROKNE Vehicle Privacy & Safety"
             />
             <div style={ROW_SEP} />
-            {/* Advanced / System Logs hidden inside About */}
             <SystemLogsPanel userId={userId} crashSecret={crashSecret} />
           </div>
         </motion.div>
 
-        {/* ── LOG OUT ── */}
+        {/* LOG OUT */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <button
             onClick={handleLogout}
             style={{
-              width: '100%', padding: '15px 0', borderRadius: 16,
+              width: '100%', padding: '16px 0', borderRadius: 16,
               background: 'rgba(239,68,68,0.04)',
-              border: '0.5px solid rgba(239,68,68,0.2)',
+              border: '1px solid rgba(239,68,68,0.18)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              ...BODY, fontSize: 15, fontWeight: 600, color: '#f87171',
-              cursor: 'pointer', letterSpacing: '0.04em',
+              ...BODY, fontSize: 15, fontWeight: 600, color: '#DC2626',
+              cursor: 'pointer',
             }}
           >
             <LogOut size={16} />

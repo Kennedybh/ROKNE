@@ -3,6 +3,9 @@ import { useLocation } from 'wouter';
 import { LayoutDashboard, Car, ScanLine, Siren, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 
+const INDIGO = '#4F46E5';
+const INACTIVE = '#94A3B8';
+
 interface NavTab {
   label: string;
   icon: React.ElementType;
@@ -12,11 +15,11 @@ interface NavTab {
 }
 
 const TABS: NavTab[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { label: 'Vehicles', icon: Car, path: '/vehicles' },
+  { label: 'Home', icon: LayoutDashboard, path: '/' },
+  { label: 'Garage', icon: Car, path: '/vehicles' },
   { label: 'Scan', icon: ScanLine, path: '/scan', isScan: true },
   { label: 'SOS', icon: Siren, path: '/sos', isSOS: true },
-  { label: 'Settings', icon: Settings, path: '/settings' },
+  { label: 'Profile', icon: Settings, path: '/settings' },
 ];
 
 interface BottomNavProps {
@@ -46,14 +49,15 @@ export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
         left: 0,
         right: 0,
         zIndex: 100,
-        background: 'rgba(2,6,23,0.96)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-        borderTop: '0.5px solid rgba(255,255,255,0.07)',
+        background: 'rgba(255,255,255,0.97)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        borderTop: '1px solid #E2E8F0',
         display: 'flex',
         alignItems: 'stretch',
         height: 68,
         paddingBottom: 'env(safe-area-inset-bottom)',
+        boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
       }}
     >
       {TABS.map((tab) => {
@@ -84,25 +88,23 @@ export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
                   width: 48,
                   height: 48,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, rgba(34,211,238,0.25), rgba(34,211,238,0.08))',
-                  border: '1.5px solid rgba(34,211,238,0.5)',
+                  background: 'rgba(79,70,229,0.1)',
+                  border: `1.5px solid rgba(79,70,229,0.4)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 0 20px rgba(34,211,238,0.2)',
+                  boxShadow: '0 0 16px rgba(79,70,229,0.18)',
                   marginBottom: 1,
                 }}
               >
-                <Icon size={20} color="#22D3EE" />
+                <Icon size={20} color={INDIGO} />
               </motion.div>
               <span
                 style={{
                   fontFamily: 'Inter, sans-serif',
-                  fontWeight: 700,
-                  fontSize: 9,
-                  letterSpacing: '0.1em',
-                  color: '#22D3EE',
-                  textTransform: 'uppercase',
+                  fontWeight: 600,
+                  fontSize: 10,
+                  color: INDIGO,
                   position: 'absolute',
                   bottom: 5,
                 }}
@@ -134,13 +136,13 @@ export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
             >
               <motion.div
                 whileTap={{ scale: 0.88 }}
-                animate={{ boxShadow: ['0 0 8px rgba(239,68,68,0.25)', '0 0 16px rgba(239,68,68,0.45)', '0 0 8px rgba(239,68,68,0.25)'] }}
+                animate={{ boxShadow: ['0 0 6px rgba(239,68,68,0.2)', '0 0 14px rgba(239,68,68,0.38)', '0 0 6px rgba(239,68,68,0.2)'] }}
                 transition={{ repeat: Infinity, duration: 2.4 }}
                 style={{
                   width: 40,
                   height: 40,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  background: '#EF4444',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -151,12 +153,10 @@ export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
               </motion.div>
               <span
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
-                  fontWeight: 800,
-                  fontSize: 9,
-                  letterSpacing: '0.12em',
-                  color: '#ef4444',
-                  textTransform: 'uppercase',
+                  fontFamily: 'Inter, sans-serif',
+                  fontWeight: 700,
+                  fontSize: 10,
+                  color: '#EF4444',
                   position: 'absolute',
                   bottom: 5,
                 }}
@@ -192,25 +192,24 @@ export function BottomNav({ onScanPress, onSOSPress }: BottomNavProps) {
                 style={{
                   position: 'absolute',
                   top: 0,
-                  width: 28,
-                  height: 2,
-                  background: '#22D3EE',
-                  borderRadius: '0 0 2px 2px',
+                  width: 24,
+                  height: 3,
+                  background: INDIGO,
+                  borderRadius: '0 0 3px 3px',
                 }}
               />
             )}
             <Icon
-              size={19}
-              color={active ? '#22D3EE' : '#C0C0C0'}
+              size={20}
+              color={active ? INDIGO : INACTIVE}
               style={{ transition: 'color 0.15s ease' }}
             />
             <span
               style={{
                 fontFamily: 'Inter, sans-serif',
                 fontWeight: active ? 600 : 400,
-                fontSize: 9,
-                color: active ? '#22D3EE' : '#C0C0C0',
-                letterSpacing: '0.04em',
+                fontSize: 10,
+                color: active ? INDIGO : INACTIVE,
                 transition: 'color 0.15s ease',
               }}
             >

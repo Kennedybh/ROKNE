@@ -25,75 +25,68 @@
 }
 
 :root {
-  --background: 222 47% 4%;       /* #020617 — Midnight Void */
-  --foreground: 210 40% 98%;      /* Slate 50 */
+  --background: 210 40% 98%;       /* #F8FAFC — Slate 50 */
+  --foreground: 222 47% 11%;       /* #0F172A — Deep Slate */
   
-  --primary: 188 86% 53%;         /* Cyan 400 — accent dot only */
-  --primary-foreground: 222 47% 4%;
+  --primary: 239 84% 67%;          /* #6366F1 — Indigo */
+  --primary-foreground: 0 0% 100%;
   
-  --card: 222 47% 11%;
-  --card-foreground: 210 40% 98%;
+  --card: 0 0% 100%;               /* #FFFFFF */
+  --card-foreground: 222 47% 11%;
   
-  --border: 215 20% 14%;
-  --input: 215 20% 14%;
-  --ring: 215 20% 30%;
+  --border: 214 32% 91%;           /* #E2E8F0 */
+  --input: 214 32% 91%;
+  --ring: 239 84% 67%;
   
-  --muted: 217 33% 14%;
-  --muted-foreground: 215 20% 55%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%; /* #64748B */
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
   
   /* Brand tokens */
-  --platinum: #C0C0C0;
-  --deep-navy: #0F172A;
-  --midnight: #020617;
-  --slate-white: #F8FAFC;
-  --accent-cyan: #22D3EE;
+  --indigo: #4F46E5;
+  --indigo-light: #6366F1;
+  --slate-50: #F8FAFC;
+  --slate-900: #0F172A;
+  --slate-500: #64748B;
+  --slate-200: #E2E8F0;
 }
 
 @layer base {
   body {
     @apply antialiased font-sans min-h-screen;
-    background-color: #020617;
-    color: #F8FAFC;
+    background-color: #F8FAFC;
+    color: #0F172A;
   }
 }
 
 @layer utilities {
-  /* Core glassmorphism panel */
-  .glass-panel {
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    border: 0.5px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  .card-surface {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   }
 
-  /* Matte platinum button */
-  .btn-platinum {
-    background: linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%);
-    color: #020617;
-    border: 0.5px solid rgba(255, 255, 255, 0.3);
+  .btn-primary {
+    background: #4F46E5;
+    color: #FFFFFF;
     font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
   }
-  .btn-platinum:hover {
-    background: linear-gradient(135deg, #D8D8D8 0%, #B8B8B8 100%);
-  }
-  .btn-platinum:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* Accent cyan dot — the ONLY cyan usage */
-  .dot-cyan {
+  .dot-indigo {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #22D3EE;
+    background: #4F46E5;
     flex-shrink: 0;
   }
 }

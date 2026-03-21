@@ -11,12 +11,16 @@ import { useToast } from '@/hooks/use-toast';
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const HEADING: React.CSSProperties = { fontFamily: 'Montserrat, sans-serif' };
 const BODY: React.CSSProperties = { fontFamily: 'Inter, sans-serif' };
-const GLASS: React.CSSProperties = {
-  background: 'rgba(15,23,42,0.72)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-  border: '0.5px solid rgba(255,255,255,0.09)',
+const TEXT = '#0F172A';
+const MUTED = '#64748B';
+const BORDER = '#E2E8F0';
+const INDIGO = '#4F46E5';
+
+const CARD: React.CSSProperties = {
+  background: '#FFFFFF',
+  border: `1px solid ${BORDER}`,
   borderRadius: 16,
+  boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
 };
 
 type VehicleRow = {
@@ -84,20 +88,6 @@ function VehicleQRModal({ vehicle, onClose }: {
     ctx.stroke();
     ctx.restore();
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(192,192,192,0.06)';
-    ctx.lineWidth = 1;
-    roundRect(ctx, 36, 36, W - 72, H - 72, 22);
-    ctx.stroke();
-    ctx.restore();
-
-    const grd = ctx.createLinearGradient(0, 0, W, 0);
-    grd.addColorStop(0, 'rgba(192,192,192,0)');
-    grd.addColorStop(0.5, 'rgba(192,192,192,0.35)');
-    grd.addColorStop(1, 'rgba(192,192,192,0)');
-    ctx.fillStyle = grd;
-    ctx.fillRect(60, 200, W - 120, 1);
-
     ctx.textAlign = 'center';
     ctx.fillStyle = '#D4D8E0';
     ctx.font = `800 82px Montserrat, sans-serif`;
@@ -148,7 +138,7 @@ function VehicleQRModal({ vehicle, onClose }: {
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 200,
-        background: 'rgba(2,6,23,0.88)',
+        background: 'rgba(15,23,42,0.6)',
         backdropFilter: 'blur(12px)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
         padding: '0 0 90px',
@@ -162,22 +152,23 @@ function VehicleQRModal({ vehicle, onClose }: {
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 380,
-          background: 'rgba(10,14,26,0.98)',
-          border: '0.5px solid rgba(255,255,255,0.1)',
+          background: '#FFFFFF',
+          border: `1px solid ${BORDER}`,
           borderRadius: '24px 24px 0 0',
           padding: '28px 24px 32px',
           display: 'flex', flexDirection: 'column', alignItems: 'center',
+          boxShadow: '0 -8px 40px rgba(0,0,0,0.12)',
         }}
       >
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 14px', borderRadius: 30, background: 'rgba(192,192,192,0.06)', border: '0.5px solid rgba(192,192,192,0.2)', marginBottom: 14 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#22D3EE', boxShadow: '0 0 6px #22D3EE' }} />
-          <span style={{ ...HEADING, fontSize: 13, fontWeight: 800, letterSpacing: '0.18em', color: '#D4D8E0' }}>{displayId}</span>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 14px', borderRadius: 30, background: 'rgba(79,70,229,0.06)', border: '1px solid rgba(79,70,229,0.15)', marginBottom: 14 }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: INDIGO }} />
+          <span style={{ ...HEADING, fontSize: 13, fontWeight: 800, letterSpacing: '0.16em', color: TEXT }}>{displayId}</span>
         </div>
 
-        <p style={{ ...BODY, color: '#F8FAFC', fontWeight: 700, fontSize: 17, marginBottom: 2 }}>{vehicle.plateNumber}</p>
-        <p style={{ ...BODY, color: 'rgba(192,192,192,0.5)', fontSize: 12, marginBottom: 18 }}>{vehicle.make} {vehicle.model}</p>
+        <p style={{ ...BODY, color: TEXT, fontWeight: 700, fontSize: 17, marginBottom: 2 }}>{vehicle.plateNumber}</p>
+        <p style={{ ...BODY, color: MUTED, fontSize: 13, marginBottom: 18 }}>{vehicle.make} {vehicle.model}</p>
 
-        <div style={{ background: '#fff', borderRadius: 12, padding: 14, display: 'inline-block', marginBottom: 6, border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ background: '#fff', borderRadius: 12, padding: 14, display: 'inline-block', marginBottom: 6, border: `1px solid ${BORDER}` }}>
           <QRCodeSVG value={tagUrl} size={170} level="H" />
         </div>
 
@@ -185,19 +176,19 @@ function VehicleQRModal({ vehicle, onClose }: {
           <QRCodeCanvas ref={qrRef as React.RefObject<HTMLCanvasElement>} value={tagUrl} size={380} level="H" bgColor="#FFFFFF" fgColor="#0A0C10" />
         </div>
 
-        <p style={{ ...BODY, fontSize: 10, color: 'rgba(192,192,192,0.3)', letterSpacing: '0.04em', marginBottom: 18, wordBreak: 'break-all', textAlign: 'center' }}>
+        <p style={{ ...BODY, fontSize: 10, color: '#94A3B8', marginBottom: 18, wordBreak: 'break-all', textAlign: 'center' }}>
           {tagUrl.replace('https://', '')}
         </p>
 
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button onClick={handleDownload} style={{ width: '100%', padding: '13px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: '#D4D8E0', color: '#0A0C10', ...HEADING, fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <button onClick={handleDownload} style={{ width: '100%', padding: '13px 0', borderRadius: 12, border: 'none', cursor: 'pointer', background: TEXT, color: '#FFFFFF', ...HEADING, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Download size={14} /> Download Print-Ready Tag
           </button>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={copy} style={{ flex: 1, padding: '11px 0', borderRadius: 10, background: copied ? 'rgba(34,197,94,0.12)' : 'rgba(34,211,238,0.08)', border: `0.5px solid ${copied ? 'rgba(34,197,94,0.35)' : 'rgba(34,211,238,0.25)'}`, color: copied ? '#22c55e' : '#22D3EE', ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', cursor: 'pointer', textTransform: 'uppercase' }}>
+            <button onClick={copy} style={{ flex: 1, padding: '11px 0', borderRadius: 12, background: copied ? 'rgba(34,197,94,0.08)' : 'rgba(79,70,229,0.06)', border: `1px solid ${copied ? 'rgba(34,197,94,0.3)' : 'rgba(79,70,229,0.2)'}`, color: copied ? '#16A34A' : INDIGO, ...BODY, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
               {copied ? 'Copied!' : 'Copy Link'}
             </button>
-            <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 10, background: 'rgba(192,192,192,0.05)', border: '0.5px solid rgba(192,192,192,0.12)', color: '#C0C0C0', ...BODY, fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', cursor: 'pointer', textTransform: 'uppercase' }}>
+            <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 12, background: '#F8FAFC', border: `1px solid ${BORDER}`, color: MUTED, ...BODY, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
               Close
             </button>
           </div>
@@ -245,11 +236,11 @@ function SwipeableVehicleCard({
 
   return (
     <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}>
-      {/* Delete zone behind the card */}
+      {/* Delete zone */}
       <div style={{
         position: 'absolute', right: 0, top: 0, bottom: 0,
         width: DELETE_REVEAL,
-        background: 'rgba(239,68,68,0.12)',
+        background: 'rgba(239,68,68,0.08)',
         borderRadius: '0 16px 16px 0',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
@@ -258,25 +249,24 @@ function SwipeableVehicleCard({
           disabled={deleting}
           style={{
             width: 40, height: 40, borderRadius: '50%',
-            background: 'rgba(239,68,68,0.18)',
-            border: '0.5px solid rgba(239,68,68,0.35)',
+            background: 'rgba(239,68,68,0.1)',
+            border: '1px solid rgba(239,68,68,0.25)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: 'pointer',
             opacity: deleting ? 0.5 : 1,
           }}
         >
-          <Trash2 size={16} color="#f87171" />
+          <Trash2 size={16} color="#EF4444" />
         </button>
       </div>
 
       {/* Sliding card */}
       <motion.div
         style={{
-          ...GLASS,
+          ...CARD,
           padding: '16px 18px',
           transform: `translateX(-${offset}px)`,
           transition: dragging.current ? 'none' : 'transform 0.28s cubic-bezier(0.4,0,0.2,1)',
-          cursor: offset > 0 ? 'default' : 'default',
           position: 'relative',
           zIndex: 1,
         }}
@@ -286,60 +276,52 @@ function SwipeableVehicleCard({
         onClick={offset > 0 ? dismiss : undefined}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {/* Icon */}
           <div style={{
             width: 46, height: 46, borderRadius: 13, flexShrink: 0,
-            background: 'rgba(34,211,238,0.07)',
-            border: '0.5px solid rgba(34,211,238,0.18)',
+            background: 'rgba(79,70,229,0.07)',
+            border: '1px solid rgba(79,70,229,0.15)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Car size={20} color="#22D3EE" />
+            <Car size={20} color={INDIGO} />
           </div>
 
-          {/* Info */}
           <div style={{ flex: 1, minWidth: 0 }}>
             {vehicle.serialId && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#22D3EE', boxShadow: '0 0 4px #22D3EE', flexShrink: 0 }} />
-                <span style={{ ...HEADING, fontSize: 10, fontWeight: 800, letterSpacing: '0.16em', color: '#22D3EE' }}>
+                <div style={{ width: 5, height: 5, borderRadius: '50%', background: INDIGO, flexShrink: 0 }} />
+                <span style={{ ...HEADING, fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', color: INDIGO }}>
                   {vehicle.serialId}
                 </span>
               </div>
             )}
-            <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, color: '#F8FAFC', margin: 0, letterSpacing: '0.08em' }}>
+            <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, color: TEXT, margin: 0, letterSpacing: '0.06em' }}>
               {vehicle.plateNumber}
             </p>
-            <p style={{ ...BODY, fontSize: 12, color: 'rgba(148,163,184,0.6)', margin: '2px 0 0' }}>
+            <p style={{ ...BODY, fontSize: 12, color: MUTED, margin: '2px 0 0' }}>
               {vehicle.make} {vehicle.model}
               {vehicle.color ? ` · ${vehicle.color}` : ''}
               {vehicle.year ? ` · ${vehicle.year}` : ''}
             </p>
           </div>
 
-          {/* QR button */}
           <motion.button
             whileTap={{ scale: 0.93 }}
             onClick={(e) => { e.stopPropagation(); onQR(); }}
             style={{
               flexShrink: 0,
               width: 38, height: 38, borderRadius: 10,
-              background: 'rgba(34,211,238,0.08)',
-              border: '0.5px solid rgba(34,211,238,0.25)',
+              background: 'rgba(79,70,229,0.07)',
+              border: '1px solid rgba(79,70,229,0.18)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer',
             }}
           >
-            <QrCode size={16} color="#22D3EE" />
+            <QrCode size={16} color={INDIGO} />
           </motion.button>
         </div>
 
-        {/* Swipe hint for desktop — trash icon button (always visible on right side for non-touch) */}
-        <div style={{
-          position: 'absolute', right: 14, bottom: 14,
-          opacity: 0.2,
-          pointerEvents: 'none',
-        }}>
-          <Trash2 size={13} color="#C0C0C0" />
+        <div style={{ position: 'absolute', right: 14, bottom: 14, opacity: 0.15, pointerEvents: 'none' }}>
+          <Trash2 size={13} color={MUTED} />
         </div>
       </motion.div>
     </div>
@@ -373,36 +355,30 @@ export function Vehicles() {
   }, [userId, queryClient, toast]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#020617', paddingBottom: 90 }}>
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 90 }}>
 
       {/* Sticky header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(2,6,23,0.94)',
+        background: 'rgba(248,250,252,0.95)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '0.5px solid rgba(255,255,255,0.06)',
+        borderBottom: `1px solid ${BORDER}`,
         padding: '0 20px',
       }}>
         <div style={{ maxWidth: 480, margin: '0 auto', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: '#F8FAFC', margin: 0 }}>
-              ROKNE
-            </p>
-          </div>
-          <p style={{ ...BODY, fontSize: 12, fontWeight: 600, color: '#475569', letterSpacing: '0.1em', textTransform: 'uppercase', margin: 0 }}>
-            My Vehicles
-          </p>
+          <p style={{ ...HEADING, fontSize: 15, fontWeight: 800, letterSpacing: '0.18em', color: TEXT, margin: 0 }}>ROKNE</p>
+          <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: MUTED, margin: 0 }}>My Garage</p>
           <motion.button
             whileTap={{ scale: 0.94 }}
             onClick={() => setLocation('/register-vehicle')}
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
               padding: '7px 14px', borderRadius: 10,
-              background: 'rgba(34,211,238,0.08)',
-              border: '0.5px solid rgba(34,211,238,0.3)',
-              color: '#22D3EE',
-              ...BODY, fontSize: 12, fontWeight: 700, letterSpacing: '0.08em',
+              background: INDIGO,
+              border: 'none',
+              color: '#FFFFFF',
+              ...BODY, fontSize: 13, fontWeight: 600,
               cursor: 'pointer',
             }}
           >
@@ -413,45 +389,42 @@ export function Vehicles() {
 
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '24px 20px' }}>
 
-        {/* Swipe hint */}
         {vehicles.length > 0 && (
-          <p style={{ ...BODY, fontSize: 11, color: 'rgba(148,163,184,0.35)', letterSpacing: '0.04em', marginBottom: 16, textAlign: 'center' }}>
+          <p style={{ ...BODY, fontSize: 12, color: '#94A3B8', marginBottom: 16, textAlign: 'center' }}>
             Swipe left on a card to remove it
           </p>
         )}
 
-        {/* Loading */}
         {isLoading && (
           <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60 }}>
-            <div style={{ width: 32, height: 32, borderRadius: '50%', border: '1.5px solid rgba(34,211,238,0.2)', borderTopColor: '#22D3EE', animation: 'spin 0.8s linear infinite' }} />
+            <div style={{ width: 32, height: 32, borderRadius: '50%', border: `2px solid rgba(79,70,229,0.15)`, borderTopColor: INDIGO, animation: 'spin 0.8s linear infinite' }} />
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
           </div>
         )}
 
-        {/* Empty state */}
         {!isLoading && vehicles.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            style={{ ...GLASS, padding: '40px 24px', textAlign: 'center' }}
+            style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 20, boxShadow: '0 4px 20px rgba(0,0,0,0.05)', padding: '40px 24px', textAlign: 'center' }}
           >
-            <Car size={38} color="rgba(34,211,238,0.2)" style={{ marginBottom: 16 }} />
-            <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: '#F8FAFC', marginBottom: 8, letterSpacing: '0.04em' }}>
+            <Car size={38} color="rgba(79,70,229,0.2)" style={{ marginBottom: 16 }} />
+            <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 8 }}>
               No vehicles yet
             </p>
-            <p style={{ ...BODY, fontSize: 13, color: 'rgba(148,163,184,0.45)', marginBottom: 28, lineHeight: 1.6 }}>
-              Register your first vehicle to get your Secure ROKNE Tag and activate the Privacy Shield.
+            <p style={{ ...BODY, fontSize: 14, color: MUTED, marginBottom: 28, lineHeight: 1.6 }}>
+              Register your first vehicle to get your secure ROKNE tag and activate the privacy shield.
             </p>
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => setLocation('/register-vehicle')}
               style={{
                 padding: '13px 32px', borderRadius: 12,
-                background: 'rgba(34,211,238,0.1)',
-                border: '0.5px solid rgba(34,211,238,0.3)',
-                color: '#22D3EE',
-                ...BODY, fontSize: 12, fontWeight: 700, letterSpacing: '0.12em',
-                cursor: 'pointer', textTransform: 'uppercase',
+                background: INDIGO,
+                border: 'none',
+                color: '#FFFFFF',
+                ...BODY, fontSize: 13, fontWeight: 700,
+                cursor: 'pointer',
               }}
             >
               Register First Vehicle
@@ -459,9 +432,8 @@ export function Vehicles() {
           </motion.div>
         )}
 
-        {/* Vehicle list */}
         {!isLoading && vehicles.length > 0 && (
-          <div style={{ overflowY: 'auto' }}>
+          <div>
             <AnimatePresence>
               {vehicles.map((v, i) => (
                 <motion.div
@@ -485,7 +457,6 @@ export function Vehicles() {
 
       </div>
 
-      {/* QR Modal */}
       <AnimatePresence>
         {qrVehicle && (
           <VehicleQRModal vehicle={qrVehicle} onClose={() => setQrVehicle(null)} />
