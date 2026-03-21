@@ -1,0 +1,33 @@
+Task: Completely rebuild the Authentication & Registration page for ROKNE. Remove the current "Initialization" screen. The design must be premium, and the phone input must be globally functional.
+
+1. UI/UX & Brand Design Overhaul:
+
+Background: Remove the cheap blue grid. Use a solid "Midnight Void" background (#020617) with a subtle, glowing radial gradient (Cyan #22D3EE at 5% opacity) centered behind the form.
+
+Logo Space: Remove the generic shield icon. Replace it with an empty image placeholder block <img> centered at the top, sized 80x80px, where I will upload the custom ROKNE logo.
+
+Typography: Use Montserrat (Bold) for headings, and Inter (Regular) for form labels. Increase the padding inside the text input fields so they don't look cramped.
+
+Auth Toggle: At the top of the form, create a clear, stylish toggle switch or two tabs: "Create Account" and "Log In".
+
+2. The Global Phone Input (CRITICAL FIX):
+
+Library Integration: You MUST use a fully functional international telephone input component (like intl-tel-input or the React/Vue equivalent). It must include a searchable dropdown of all countries globally with their respective flags.
+
+Auto-Location Detection: On page load, the frontend must call a free IP geolocation service (e.g., fetch('https://ipapi.co/json/')) to detect the user's current country. Automatically set the default country code in the phone dropdown to match the user's detected location.
+
+Validation: The input must format the number as the user types and validate that it is a real phone number for that specific country before allowing them to click "Continue".
+
+Data Storage: Ensure the final submitted phone number is always converted to strict E.164 format (e.g., +97712345678) before sending to the database.
+
+3. Login vs. Register Logic:
+
+Register Form (Create Account): Fields: Full Name, Secure Email, Phone (Global Picker), Password.
+
+Login Form: Fields: Secure Email, Password. Add a "Forgot Password?" link.
+
+If a user changes their phone device in the real world, they must be able to simply "Log In" with their Email/Password to access their existing ROKNE Dashboard and active QR tags.
+
+4. Styling the Input Fields:
+
+Inputs should have a dark grey background (#0F172A), no visible border by default, but a 1px solid Cyan (#22D3EE) border when actively focused or typing.

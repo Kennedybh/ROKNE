@@ -22,6 +22,15 @@ export const RegisterUserBody = zod.object({
   name: zod.string(),
   email: zod.string().email(),
   phone: zod.string(),
+  password: zod.string().min(8),
+});
+
+/**
+ * @summary Log in an existing user
+ */
+export const LoginUserBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string().min(1),
 });
 
 /**

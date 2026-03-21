@@ -10,6 +10,7 @@ import {
 } from "@workspace/db/schema";
 import {
   RegisterUserBody,
+  LoginUserBody,
   GetUserProfileParams,
   GetEmergencyContactsParams,
   UpsertEmergencyContactsParams,
@@ -25,6 +26,24 @@ import {
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
 import { eq, desc, sql } from "drizzle-orm";
+import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { promisify } from "util";
+
+const scryptAsync = promisify(scrypt);
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const hash = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${salt}:${hash.toString("hex")}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const hashBuffer = Buffer.from(hash, "hex");
+  const suppliedHash = (await scryptAsync(password, salt, 64)) as Buffer;
+  return timingSafeEqual(hashBuffer, suppliedHash);
+}
 
 const router: IRouter = Router();
 
@@ -52,7 +71,7 @@ router.post("/register", async (req, res) => {
     return;
   }
 
-  const { name, email, phone } = parsed.data;
+  const { name, email, phone, password } = parsed.data;
 
   const existing = await db.select().from(usersTable).where(eq(usersTable.email, email));
   if (existing.length > 0) {
@@ -60,10 +79,13 @@ router.post("/register", async (req, res) => {
     return;
   }
 
+  const passwordHash = await hashPassword(password);
+
   const [user] = await db.insert(usersTable).values({
     name,
     email,
     phoneEncrypted: encryptField(phone),
+    passwordHash,
   }).returning();
 
   await db.insert(permissionsTable).values({
@@ -81,6 +103,40 @@ router.post("/register", async (req, res) => {
     phone: maskPhone(phone),
     crashSecret: user.crashSecret,
     createdAt: user.createdAt.toISOString(),
+  });
+});
+
+router.post("/login", async (req, res) => {
+  const parsed = LoginUserBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_request", message: parsed.error.message });
+    return;
+  }
+
+  const { email, password } = parsed.data;
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  if (!user) {
+    res.status(401).json({ error: "unauthorized", message: "Invalid email or password" });
+    return;
+  }
+
+  if (!user.passwordHash) {
+    res.status(401).json({ error: "unauthorized", message: "Account has no password set. Please register again." });
+    return;
+  }
+
+  const valid = await verifyPassword(password, user.passwordHash);
+  if (!valid) {
+    res.status(401).json({ error: "unauthorized", message: "Invalid email or password" });
+    return;
+  }
+
+  res.json({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    crashSecret: user.crashSecret,
   });
 });
 

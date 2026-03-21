@@ -1,376 +1,386 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/store/auth-context';
-import { useLocation } from 'wouter';
-import {
-  useRegisterUser,
-  useUpsertEmergencyContacts,
-  useAddVehicle,
-  useUpsertMedicalId,
-  useUpdatePermissions,
-  PermissionStatus
-} from '@workspace/api-client-react';
-import { GlassCard } from '@/components/ui/glass-card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useLocation, Link } from 'wouter';
 import { PhoneInput } from '@/components/ui/phone-input';
-import {
-  Shield, User, Phone, Car, Heart, Activity,
-  MapPin, Bell, Mic, CheckCircle2, ChevronRight, Lock
-} from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-const TOTAL_STEPS = 5;
+type Mode = 'register' | 'login';
+
+interface FieldInputProps {
+  label: string;
+  type?: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  autoComplete?: string;
+  required?: boolean;
+  children?: React.ReactNode;
+}
+
+function FieldInput({ label, type = 'text', value, onChange, placeholder, autoComplete, required, children }: FieldInputProps) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+        {label}
+        {required && <span className="text-rose-500 ml-1">*</span>}
+      </label>
+      <div className={cn(
+        'relative rounded-xl transition-all duration-200',
+        'border',
+        focused ? 'border-[#22D3EE] ring-1 ring-[#22D3EE]/25' : 'border-transparent',
+        'bg-[#0F172A]',
+      )}>
+        {children ?? (
+          <input
+            type={type}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            className="w-full bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none"
+            style={{ fontFamily: 'Inter, sans-serif' }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PasswordField({ label, value, onChange, placeholder, autoComplete }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; autoComplete?: string }) {
+  const [show, setShow] = useState(false);
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+        {label} <span className="text-rose-500">*</span>
+      </label>
+      <div className={cn(
+        'relative flex items-center rounded-xl transition-all duration-200 border bg-[#0F172A]',
+        focused ? 'border-[#22D3EE] ring-1 ring-[#22D3EE]/25' : 'border-transparent',
+      )}>
+        <input
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder ?? '••••••••'}
+          autoComplete={autoComplete}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          className="flex-1 bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        />
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          className="px-4 text-slate-500 hover:text-slate-300 transition-colors"
+          tabIndex={-1}
+        >
+          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function Register() {
   const { setUserId, setCrashSecret } = useAuth();
   const [, navigate] = useLocation();
-  const [step, setStep] = useState(1);
-  const [localUserId, setLocalUserId] = useState<string>('');
-  const [localCrashSecret, setLocalCrashSecret] = useState<string>('');
+  const [mode, setMode] = useState<Mode>('register');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const { mutateAsync: registerUser, isPending: isRegistering } = useRegisterUser();
-  const { mutateAsync: upsertContacts, isPending: isUpsertingContacts } = useUpsertEmergencyContacts();
-  const { mutateAsync: addVehicle, isPending: isAddingVehicle } = useAddVehicle();
-  const { mutateAsync: upsertMedical, isPending: isUpsertingMedical } = useUpsertMedicalId();
-  const { mutateAsync: updatePermissions, isPending: isUpdatingPermissions } = useUpdatePermissions();
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPhoneValid, setRegPhoneValid] = useState(false);
+  const [regPassword, setRegPassword] = useState('');
 
-  const [profile, setProfile] = useState({ name: '', email: '', phone: '' });
-  const [contacts, setContacts] = useState([
-    { name: '', relation: '', phone: '' },
-    { name: '', relation: '', phone: '' },
-    { name: '', relation: '', phone: '' }
-  ]);
-  const [vehicle, setVehicle] = useState({ plateNumber: '', make: '', model: '', color: '', year: '' });
-  const [medical, setMedical] = useState({ bloodType: '', allergies: '', criticalInfo: '' });
-  const [permissions, setPermissions] = useState<{
-    location: PermissionStatus;
-    motion: PermissionStatus;
-    notifications: PermissionStatus;
-    microphone: PermissionStatus;
-  }>({
-    location: PermissionStatus.not_requested,
-    motion: PermissionStatus.not_requested,
-    notifications: PermissionStatus.not_requested,
-    microphone: PermissionStatus.not_requested,
-  });
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
 
-  const handleNext = async () => {
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!regName.trim()) { setError('Full name is required.'); return; }
+    if (!regEmail.trim()) { setError('Email is required.'); return; }
+    if (!regPhone || !regPhoneValid) { setError('Please enter a valid phone number.'); return; }
+    if (regPassword.length < 8) { setError('Password must be at least 8 characters.'); return; }
+
+    setIsLoading(true);
     try {
-      if (step === 1) {
-        const res = await registerUser({ data: profile });
-        setLocalUserId(res.id);
-        const secret = (res as { id: string; crashSecret?: string }).crashSecret;
-        if (secret) setLocalCrashSecret(secret);
-        setStep(2);
-      } else if (step === 2) {
-        const validContacts = contacts.filter(c => c.name && c.phone);
-        await upsertContacts({ userId: localUserId, data: { contacts: validContacts } });
-        setStep(3);
-      } else if (step === 3) {
-        await addVehicle({
-          userId: localUserId,
-          data: { ...vehicle, year: vehicle.year ? parseInt(vehicle.year) : undefined }
-        });
-        setStep(4);
-      } else if (step === 4) {
-        await upsertMedical({ userId: localUserId, data: medical });
-        setStep(5);
-      } else if (step === 5) {
-        await updatePermissions({ userId: localUserId, data: permissions });
-        setUserId(localUserId);
-        if (localCrashSecret) setCrashSecret(localCrashSecret);
-        navigate('/');
+      const res = await fetch('/api/users/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: regName.trim(), email: regEmail.trim(), phone: regPhone, password: regPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? 'Registration failed. Please try again.');
+        return;
       }
-    } catch (error) {
-      console.error('Step failed:', error);
+      setUserId(data.id);
+      if (data.crashSecret) setCrashSecret(data.crashSecret);
+      navigate('/');
+    } catch {
+      setError('Network error. Please check your connection.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const isPending = isRegistering || isUpsertingContacts || isAddingVehicle || isUpsertingMedical || isUpdatingPermissions;
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!loginEmail.trim()) { setError('Email is required.'); return; }
+    if (!loginPassword) { setError('Password is required.'); return; }
 
-  const togglePermission = (key: keyof typeof permissions) => {
-    setPermissions(prev => ({
-      ...prev,
-      [key]: prev[key] === PermissionStatus.granted ? PermissionStatus.not_requested : PermissionStatus.granted
-    }));
+    setIsLoading(true);
+    try {
+      const res = await fetch('/api/users/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? 'Login failed. Please check your credentials.');
+        return;
+      }
+      setUserId(data.id);
+      if (data.crashSecret) setCrashSecret(data.crashSecret);
+      navigate('/');
+    } catch {
+      setError('Network error. Please check your connection.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center pt-16 pb-24 px-4 sm:px-6 relative z-10">
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4 py-12 relative"
+      style={{ background: '#020617' }}
+    >
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(34,211,238,0.05) 0%, transparent 70%)',
+        }}
+      />
 
-      {/* Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full opacity-5"
-          style={{ background: 'radial-gradient(ellipse, #06B6D4 0%, transparent 70%)' }} />
-        <div className="absolute inset-0"
-          style={{ backgroundImage: 'linear-gradient(rgba(6,182,212,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.03) 1px, transparent 1px)', backgroundSize: '50px 50px' }} />
-      </div>
+      <div className="w-full max-w-md relative z-10">
 
-      <div className="mb-10 text-center flex flex-col items-center relative z-20">
-        <motion.div
-          animate={{ boxShadow: ['0 0 0px rgba(6,182,212,0)', '0 0 40px rgba(6,182,212,0.3)', '0 0 0px rgba(6,182,212,0)'] }}
-          transition={{ repeat: Infinity, duration: 3 }}
-          className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 border border-primary/20"
-        >
-          <Shield className="w-8 h-8 text-primary" />
-        </motion.div>
-        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">ROKNE Initialization</h1>
-        <p className="text-muted-foreground text-sm max-w-md">Secure your vehicle profile and active safety modules.</p>
-
-        <div className="flex items-center gap-2 mt-8">
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <motion.div
-              key={i}
-              animate={{
-                width: i + 1 <= step ? 32 : 16,
-                backgroundColor: i + 1 <= step ? '#06B6D4' : 'rgba(255,255,255,0.1)',
+        <div className="flex flex-col items-center mb-10">
+          <div
+            className="w-20 h-20 rounded-2xl border border-white/10 bg-white/5 flex items-center justify-center mb-6 overflow-hidden"
+            style={{ boxShadow: '0 0 40px rgba(34,211,238,0.08)' }}
+          >
+            <img
+              src="/logo.png"
+              alt="ROKNE"
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+                const parent = (e.target as HTMLImageElement).parentElement;
+                if (parent) {
+                  parent.innerHTML = '<span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:18px;color:#22D3EE;letter-spacing:0.15em;">RK</span>';
+                }
               }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="h-2 rounded-full"
             />
+          </div>
+          <h1 className="text-3xl font-black text-white tracking-tight" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+            ROKNE
+          </h1>
+          <p className="text-slate-500 text-sm mt-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+            Vehicle Privacy & Active Safety
+          </p>
+        </div>
+
+        <div className="flex rounded-xl bg-white/5 p-1 mb-8 border border-white/5">
+          {(['register', 'login'] as Mode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => { setMode(m); setError(''); }}
+              className={cn(
+                'flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200',
+                mode === m
+                  ? 'bg-[#22D3EE] text-[#020617]'
+                  : 'text-slate-400 hover:text-white'
+              )}
+              style={{ fontFamily: 'Montserrat, sans-serif' }}
+            >
+              {m === 'register' ? 'Create Account' : 'Log In'}
+            </button>
           ))}
         </div>
-      </div>
 
-      <div className="w-full max-w-lg relative z-20">
         <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-          >
-            <GlassCard>
-
-              {/* STEP 1: USER PROFILE */}
-              {step === 1 && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
-                    <User className="text-primary w-5 h-5" />
-                    <h2 className="text-xl font-semibold text-white">Identity Core</h2>
-                  </div>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Full Name</label>
-                      <Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} placeholder="John Doe" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Secure Email</label>
-                      <Input type="email" value={profile.email} onChange={e => setProfile({ ...profile, email: e.target.value })} placeholder="john@example.com" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Phone (Encrypted)</label>
-                      <PhoneInput
-                        value={profile.phone}
-                        onChange={(e164) => setProfile({ ...profile, phone: e164 })}
-                        placeholder="555 000 0000"
-                      />
-                      <p className="text-[10px] text-muted-foreground mt-1.5">Stored in E.164 format · Encrypted at rest</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 2: ICE CONTACTS */}
-              {step === 2 && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
-                    <Phone className="text-primary w-5 h-5" />
-                    <h2 className="text-xl font-semibold text-white">ICE Network</h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground mb-4">Add up to 3 In-Case-of-Emergency contacts. These will be securely stored.</p>
-                  <div className="space-y-6">
-                    {contacts.map((contact, idx) => (
-                      <div key={idx} className="p-4 rounded-xl border border-white/5 bg-black/10 space-y-3">
-                        <div className="text-xs text-primary font-semibold tracking-wider uppercase">Priority {idx + 1}</div>
-                        <div className="grid grid-cols-2 gap-3">
-                          <Input placeholder="Name" value={contact.name} onChange={e => {
-                            const newC = [...contacts]; newC[idx].name = e.target.value; setContacts(newC);
-                          }} />
-                          <Input placeholder="Relation" value={contact.relation} onChange={e => {
-                            const newC = [...contacts]; newC[idx].relation = e.target.value; setContacts(newC);
-                          }} />
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1.5">Phone</label>
-                          <PhoneInput
-                            value={contact.phone}
-                            onChange={(e164) => {
-                              const newC = [...contacts]; newC[idx].phone = e164; setContacts(newC);
-                            }}
-                            placeholder="555 000 0000"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3: VEHICLE */}
-              {step === 3 && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
-                    <Car className="text-primary w-5 h-5" />
-                    <h2 className="text-xl font-semibold text-white">Vehicle Node</h2>
-                  </div>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">License Plate</label>
-                      <Input className="font-mono uppercase text-lg tracking-widest" value={vehicle.plateNumber} onChange={e => setVehicle({ ...vehicle, plateNumber: e.target.value })} placeholder="XYZ-1234" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Make</label>
-                        <Input value={vehicle.make} onChange={e => setVehicle({ ...vehicle, make: e.target.value })} placeholder="Tesla" />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Model</label>
-                        <Input value={vehicle.model} onChange={e => setVehicle({ ...vehicle, model: e.target.value })} placeholder="Model 3" />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Color</label>
-                        <Input value={vehicle.color} onChange={e => setVehicle({ ...vehicle, color: e.target.value })} placeholder="Midnight Silver" />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Year</label>
-                        <Input type="number" value={vehicle.year} onChange={e => setVehicle({ ...vehicle, year: e.target.value })} placeholder="2024" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 4: MEDICAL */}
-              {step === 4 && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
-                    <div className="flex items-center gap-3">
-                      <Heart className="text-primary w-5 h-5" />
-                      <h2 className="text-xl font-semibold text-white">Medical ID</h2>
-                    </div>
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] uppercase font-bold tracking-wider">
-                      <Lock className="w-3 h-3" /> Encrypted
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Blood Type</label>
-                        <select
-                          className="flex h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                          value={medical.bloodType}
-                          onChange={e => setMedical({ ...medical, bloodType: e.target.value })}
-                        >
-                          <option value="" className="bg-slate-900">Select...</option>
-                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => (
-                            <option key={bt} value={bt} className="bg-slate-900">{bt}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Allergies</label>
-                        <Input value={medical.allergies} onChange={e => setMedical({ ...medical, allergies: e.target.value })} placeholder="Penicillin, Peanuts..." />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">Critical Medical Information</label>
-                      <textarea
-                        className="flex min-h-[120px] w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-foreground focus-visible:outline-none focus-visible:border-primary/50 resize-none"
-                        value={medical.criticalInfo}
-                        onChange={e => setMedical({ ...medical, criticalInfo: e.target.value })}
-                        placeholder="Critical conditions, required medications, pacemaker presence. Encrypted at rest."
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 5: PERMISSIONS */}
-              {step === 5 && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 border-b border-white/5 pb-4 mb-6">
-                    <Activity className="text-primary w-5 h-5" />
-                    <h2 className="text-xl font-semibold text-white">System Access</h2>
-                  </div>
-                  <div className="space-y-3">
-                    {[
-                      { key: 'location' as const, icon: MapPin, title: 'Location (Always)', desc: 'Required for velocity tracking & crash detection', req: true },
-                      { key: 'motion' as const, icon: Activity, title: 'Motion & Fitness', desc: 'Required for accelerometer G-force monitoring', req: true },
-                      { key: 'notifications' as const, icon: Bell, title: 'Notifications', desc: 'Required for real-time safety alerts', req: true },
-                      { key: 'microphone' as const, icon: Mic, title: 'Microphone', desc: 'Optional. Detects high-decibel impact sounds', req: false },
-                    ].map(p => {
-                      const Icon = p.icon;
-                      const isGranted = permissions[p.key] === PermissionStatus.granted;
-                      return (
-                        <motion.div
-                          key={p.key}
-                          whileTap={{ scale: 0.99 }}
-                          onClick={() => togglePermission(p.key)}
-                          className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between
-                            ${isGranted ? 'bg-primary/5 border-primary/40' : 'bg-black/20 border-white/5 hover:border-white/20'}`}
-                        >
-                          <div className="flex items-center gap-4">
-                            <div className={`p-2 rounded-lg ${isGranted ? 'bg-primary/20 text-primary' : 'bg-white/5 text-muted-foreground hover:text-white'}`}>
-                              <Icon className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className={`font-semibold text-sm ${isGranted ? 'text-white' : 'text-slate-200'}`}>{p.title}</span>
-                                {p.req && <span className="text-[10px] uppercase tracking-wider font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">Required</span>}
-                              </div>
-                              <p className="text-xs text-muted-foreground mt-0.5">{p.desc}</p>
-                            </div>
-                          </div>
-                          <div className={`w-6 h-6 rounded-full border flex items-center justify-center transition-all
-                            ${isGranted ? 'bg-primary border-primary text-primary-foreground' : 'border-white/20 bg-transparent'}`}>
-                            {isGranted && <CheckCircle2 className="w-4 h-4" />}
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button
-                    onClick={handleNext}
-                    isLoading={isPending}
-                    className="w-full sm:w-auto min-w-[160px]"
-                  >
-                    {step === 5 ? 'Initialize ROKNE' : 'Continue'}
-                    {step !== 5 && <ChevronRight className="ml-2 w-4 h-4" />}
-                  </Button>
-                </motion.div>
+          {mode === 'register' ? (
+            <motion.form
+              key="register"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.2 }}
+              onSubmit={handleRegister}
+              className="space-y-4"
+            >
+              <FieldInput
+                label="Full Name"
+                value={regName}
+                onChange={setRegName}
+                placeholder="Jane Smith"
+                autoComplete="name"
+                required
+              />
+              <FieldInput
+                label="Secure Email"
+                type="email"
+                value={regEmail}
+                onChange={setRegEmail}
+                placeholder="jane@example.com"
+                autoComplete="email"
+                required
+              />
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  Phone (Encrypted) <span className="text-rose-500">*</span>
+                </label>
+                <PhoneInput
+                  value={regPhone}
+                  onChange={(e164, valid) => { setRegPhone(e164); setRegPhoneValid(valid); }}
+                />
+                <p className="text-[11px] text-slate-600 pl-1">Stored in E.164 format · Encrypted at rest · Never shared</p>
               </div>
-            </GlassCard>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+              <PasswordField
+                label="Password"
+                value={regPassword}
+                onChange={setRegPassword}
+                placeholder="Minimum 8 characters"
+                autoComplete="new-password"
+              />
 
-      <footer className="relative z-20 mt-auto pt-8 text-center">
-        <div className="flex justify-center gap-6">
-          <button
-            onClick={() => navigate('/privacy')}
-            className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4"
-          >
+              <AnimatePresence>
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
+                  >
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={cn(
+                  'w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200',
+                  'bg-[#22D3EE] text-[#020617] hover:bg-[#38BDF8]',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
+                  'mt-2'
+                )}
+                style={{ fontFamily: 'Montserrat, sans-serif' }}
+              >
+                {isLoading ? 'Initializing…' : 'Create Account'}
+              </button>
+
+              <p className="text-center text-xs text-slate-600 pt-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+                By creating an account you agree to our{' '}
+                <Link href="/terms" className="text-[#22D3EE] hover:underline">Terms</Link>
+                {' '}and{' '}
+                <Link href="/privacy" className="text-[#22D3EE] hover:underline">Privacy Policy</Link>.
+              </p>
+            </motion.form>
+          ) : (
+            <motion.form
+              key="login"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.2 }}
+              onSubmit={handleLogin}
+              className="space-y-4"
+            >
+              <FieldInput
+                label="Secure Email"
+                type="email"
+                value={loginEmail}
+                onChange={setLoginEmail}
+                placeholder="jane@example.com"
+                autoComplete="email"
+                required
+              />
+              <PasswordField
+                label="Password"
+                value={loginPassword}
+                onChange={setLoginPassword}
+                autoComplete="current-password"
+              />
+
+              <div className="flex justify-end -mt-1">
+                <button
+                  type="button"
+                  onClick={() => {}}
+                  className="text-xs text-slate-500 hover:text-[#22D3EE] transition-colors"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              <AnimatePresence>
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
+                  >
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={cn(
+                  'w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200',
+                  'bg-[#22D3EE] text-[#020617] hover:bg-[#38BDF8]',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
+                  'mt-2'
+                )}
+                style={{ fontFamily: 'Montserrat, sans-serif' }}
+              >
+                {isLoading ? 'Authenticating…' : 'Log In'}
+              </button>
+            </motion.form>
+          )}
+        </AnimatePresence>
+
+        <div className="flex justify-center gap-6 mt-10 pb-4">
+          <Link href="/privacy" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
             Privacy Policy
-          </button>
-          <span className="text-muted-foreground/30 text-xs">·</span>
-          <button
-            onClick={() => navigate('/terms')}
-            className="text-xs text-muted-foreground hover:text-white transition-colors underline underline-offset-4"
-          >
+          </Link>
+          <span className="text-slate-700 text-xs">·</span>
+          <Link href="/terms" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
             Terms of Service
-          </button>
+          </Link>
         </div>
-        <p className="text-[10px] text-muted-foreground/40 mt-3">© 2026 ROKNE. All rights reserved.</p>
-      </footer>
+        <p className="text-center text-[10px] text-slate-700">© 2026 ROKNE. All rights reserved.</p>
+
+      </div>
     </div>
   );
 }
