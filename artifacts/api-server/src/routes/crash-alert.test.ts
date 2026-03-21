@@ -69,14 +69,15 @@ describe("POST /api/crash-alert", () => {
     expect(res.body.error).toBe("invalid_request");
   });
 
-  it("returns 401 when X-Crash-Secret header is missing", async () => {
+  it("returns 200 (best-effort dispatch) when X-Crash-Secret header is absent", async () => {
     const app = (await import("../app")).default;
     const res = await request(app)
       .post("/api/crash-alert")
       .set("Content-Type", "application/json")
       .send({ userId: MOCK_USER_ID, lat: 37.7749, lon: -122.4194 });
-    expect(res.status).toBe(401);
-    expect(res.body.error).toBe("unauthorized");
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.secretVerified).toBe(false);
   });
 
   it("returns 403 when X-Crash-Secret does not match stored secret", async () => {

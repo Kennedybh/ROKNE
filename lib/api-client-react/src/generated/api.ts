@@ -855,18 +855,18 @@ export const getTriggerCrashAlertMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof triggerCrashAlert>>,
     TError,
-    { data: BodyType<CrashAlertRequest> },
+    { data: BodyType<CrashAlertRequest>; crashSecret?: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof triggerCrashAlert>>,
   TError,
-  { data: BodyType<CrashAlertRequest> },
+  { data: BodyType<CrashAlertRequest>; crashSecret?: string },
   TContext
 > => {
   const mutationKey = ["triggerCrashAlert"];
-  const { mutation: mutationOptions, request: requestOptions } = options
+  const { mutation: mutationOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
       options.mutation.mutationKey
@@ -876,11 +876,11 @@ export const getTriggerCrashAlertMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof triggerCrashAlert>>,
-    { data: BodyType<CrashAlertRequest> }
+    { data: BodyType<CrashAlertRequest>; crashSecret?: string }
   > = (props) => {
-    const { data } = props ?? {};
+    const { data, crashSecret } = props ?? {};
 
-    return triggerCrashAlert(data, requestOptions);
+    return triggerCrashAlert(data, crashSecret);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -902,14 +902,14 @@ export const useTriggerCrashAlert = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof triggerCrashAlert>>,
     TError,
-    { data: BodyType<CrashAlertRequest> },
+    { data: BodyType<CrashAlertRequest>; crashSecret?: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof triggerCrashAlert>>,
   TError,
-  { data: BodyType<CrashAlertRequest> },
+  { data: BodyType<CrashAlertRequest>; crashSecret?: string },
   TContext
 > => {
   return useMutation(getTriggerCrashAlertMutationOptions(options));

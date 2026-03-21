@@ -45,14 +45,6 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
     if (hasSentAlert.current || !userIdRef.current) return;
     hasSentAlert.current = true;
 
-    /* crashSecret is always present after normal login/register.
-       Guard against the rare edge case of a missing secret to avoid
-       a silent 401 failure on a safety-critical path. */
-    if (!crashSecretRef.current) {
-      setAlertError('Crash credential missing — please re-login and try again.');
-      return;
-    }
-
     try {
       const body: Record<string, unknown> = { userId: userIdRef.current };
       const pos = positionRef.current;
@@ -61,10 +53,10 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
         body.lon = pos.lon;
       }
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-Crash-Secret': crashSecretRef.current,
-      };
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (crashSecretRef.current) {
+        headers['X-Crash-Secret'] = crashSecretRef.current;
+      }
 
       const res = await fetch('/api/crash-alert', {
         method: 'POST',

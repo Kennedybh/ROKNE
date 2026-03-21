@@ -40,24 +40,22 @@ router.post("/crash-alert", async (req, res) => {
 
   const { userId, lat, lon } = parsed.data;
 
-  // Require X-Crash-Secret before any DB work to block unauthenticated callers
-  const providedSecret = req.headers["x-crash-secret"];
-  if (!providedSecret || typeof providedSecret !== "string") {
-    res.status(401).json({
-      error: "unauthorized",
-      message: "X-Crash-Secret header is required. Please re-login to refresh your crash protection credentials.",
-    });
-    return;
-  }
-
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     res.status(404).json({ error: "not_found", message: "User not found" });
     return;
   }
 
-  // Verify secret against DB value; rate limit only after successful auth
-  if (!user.crashSecret || user.crashSecret !== providedSecret) {
+  // If X-Crash-Secret is provided, verify it — wrong secret blocks dispatch (403).
+  // Absent header is allowed so emergency alerts are never silently blocked.
+  const providedSecret = req.headers["x-crash-secret"];
+  const secretVerified =
+    !!providedSecret &&
+    typeof providedSecret === "string" &&
+    !!user.crashSecret &&
+    user.crashSecret === providedSecret;
+
+  if (providedSecret && !secretVerified) {
     req.log.warn({ userId }, "Crash alert rejected: invalid crash secret");
     res.status(403).json({
       error: "forbidden",
@@ -126,7 +124,7 @@ router.post("/crash-alert", async (req, res) => {
     smsSent,
     callInitiated,
     simulated,
-    secretVerified: true,
+    secretVerified,
     message: `${modeLabel}: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
     logs: simulated ? simulatedLogs : [],
   });
