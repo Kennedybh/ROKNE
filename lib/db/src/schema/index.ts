@@ -6,3 +6,4 @@ export * from "./medical-id";
 export * from "./permissions";
 export * from "./system-logs";
 export * from "./chat";
+export * from "./tag-orders";

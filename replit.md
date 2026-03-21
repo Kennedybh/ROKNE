@@ -64,6 +64,24 @@ pnpm workspace monorepo using TypeScript. ROKNE — Vehicle Privacy & Active Saf
 - Logged to `system_logs` PostgreSQL table
 - Crash overlay shows toast: "Simulated SMS sent to [number]: [message]"
 - Dashboard System Logs panel shows all historical logs
+- All copy centralized in `artifacts/api-server/src/lib/templates.ts`
+
+### Order Physical Tag (`/settings/order-tag`)
+- Decal preview SVG + perks list
+- Quantity selector (1/2/3 tags) with dynamic pricing
+- POSTs order to `POST /api/users/:userId/tag-orders` → saved in `tag_orders` table
+- Confirmation screen with animation
+
+### Admin Command Center (`/admin`)
+- Only accessible to users with `is_admin = true` OR matching `ADMIN_EMAIL` env var
+- Dark slate sidebar with 3 tabs: Fulfillment / Nodes / Active Alerts
+- **Stats**: total users, vehicles, pending orders
+- **Fulfillment**: orders table with status dropdown (pending/shipped/cancelled), CSV export
+- **Nodes**: all registered users with role indicator
+- **Active Alerts**: recent crash events from `system_logs`
+- `GET /api/admin/check` → `{ isAdmin: boolean }` (no auth guard, used by Dashboard)
+- Dashboard shows "Admin Command Center" pill button only when `isAdmin = true`
+- `POST /api/admin/promote` → toggle any user's admin status
 
 ## Architecture
 
@@ -95,18 +113,20 @@ lib/
 
 ## Database Tables
 - `sessions` — sid (PK), sess (jsonb), expire — Replit Auth sessions
-- `users` — id (UUID PK), replit_id (varchar unique), name, email, phone_encrypted (base64), first_name, last_name, profile_image_url, crash_secret (UUID), created_at, updated_at
+- `users` — id (UUID PK), replit_id (varchar unique), name, email, phone_encrypted (base64), first_name, last_name, profile_image_url, crash_secret (UUID), **is_admin (boolean, default false)**, created_at, updated_at
 - `emergency_contacts` — id, user_id, name, relation, phone, order
 - `vehicles` — id, user_id, rokne_id (UUID), plate_number, make, model, color, year
 - `medical_id` — id, user_id, blood_type, allergies, critical_info_encrypted
 - `permissions` — id, user_id, location/motion/notifications/microphone (enum)
 - `system_logs` — id, type, to, message, meta (jsonb), created_at
+- `tag_orders` — id (UUID PK), user_id (FK), vehicle_id (nullable FK), serial_id, qty, shipping_address, status ('pending'|'shipped'|'cancelled'), created_at, updated_at
 
 ## Environment Variables
 - `DATABASE_URL` — PostgreSQL connection string (auto-provided)
 - `TWILIO_ACCOUNT_SID` — Optional. Without it, dev mode simulated messaging is active
 - `TWILIO_AUTH_TOKEN` — Optional Twilio auth
 - `TWILIO_FROM_NUMBER` — Optional Twilio sender number (E.164)
+- `ADMIN_EMAIL` — Optional. Email to auto-grant admin access (bypasses `is_admin` DB flag)
 
 ## Key Design Decisions
 - Phone numbers stored in E.164 format, base64-encoded (not truly encrypted — upgrade to AES if needed)

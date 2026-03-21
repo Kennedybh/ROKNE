@@ -16,6 +16,7 @@ import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { Invite } from "@/pages/Invite";
 import { Vehicles } from "@/pages/Vehicles";
 import { OrderTag } from "@/pages/OrderTag";
+import { Admin } from "@/pages/Admin";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { QRScanner } from "@/components/QRScanner";
@@ -100,6 +101,7 @@ function AppShell() {
     !location.startsWith("/v/") &&
     location !== "/register" &&
     location !== "/welcome" &&
+    location !== "/admin" &&
     !PUBLIC_PATHS.includes(location);
 
   const handleScan = (rokneId: string) => {
@@ -121,6 +123,7 @@ function AppShell() {
         <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />
         <Route path="/settings/order-tag" component={OrderTag} />
+        <Route path="/admin" component={Admin} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />

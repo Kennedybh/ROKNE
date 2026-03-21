@@ -7,6 +7,7 @@ import {
   medicalIdTable,
   permissionsTable,
   systemLogsTable,
+  tagOrdersTable,
 } from "@workspace/db/schema";
 import {
   GetUserProfileParams,
@@ -315,6 +316,51 @@ router.delete("/:userId/vehicles/:vehicleId", async (req, res) => {
     return;
   }
   res.json({ success: true });
+});
+
+/* ── POST /:userId/tag-orders ──────────────────────────────────────── */
+router.post("/:userId/tag-orders", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) { res.status(400).json({ error: "invalid_request" }); return; }
+
+  const { qty, vehicleId, serialId, shippingAddress } = req.body as {
+    qty?: number; vehicleId?: string; serialId?: string; shippingAddress?: string;
+  };
+
+  const [order] = await db.insert(tagOrdersTable).values({
+    userId,
+    vehicleId: vehicleId ?? null,
+    serialId: serialId ?? null,
+    qty: qty ?? 1,
+    shippingAddress: shippingAddress ?? null,
+    status: "pending",
+  }).returning();
+
+  res.status(201).json({
+    id: order.id,
+    status: order.status,
+    qty: order.qty,
+    createdAt: order.createdAt.toISOString(),
+  });
+});
+
+/* ── GET /:userId/tag-orders ───────────────────────────────────────── */
+router.get("/:userId/tag-orders", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) { res.status(400).json({ error: "invalid_request" }); return; }
+
+  const orders = await db.select()
+    .from(tagOrdersTable)
+    .where(eq(tagOrdersTable.userId, userId))
+    .orderBy(tagOrdersTable.createdAt);
+
+  res.json(orders.map(o => ({
+    id: o.id,
+    qty: o.qty,
+    serialId: o.serialId,
+    status: o.status,
+    createdAt: o.createdAt.toISOString(),
+  })));
 });
 
 router.get("/:userId/medical", async (req, res) => {

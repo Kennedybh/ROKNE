@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
 import { ArrowLeft, Shield, CheckCircle2, Truck, Package } from 'lucide-react';
+import { useAuth } from '@/store/auth-context';
 
 const TEXT = '#0F172A';
 const MUTED = '#64748B';
@@ -73,14 +74,29 @@ const PERKS = [
 
 export function OrderTag() {
   const [, setLocation] = useLocation();
+  const { userId } = useAuth();
   const [qty, setQty] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const price = qty === 1 ? 12.99 : qty === 2 ? 22.99 : 29.99;
   const label = qty === 1 ? '1 tag' : qty === 2 ? '2 tags (save $3)' : '3 tags (save $9)';
 
-  const handleOrder = () => {
-    setSubmitted(true);
+  const handleOrder = async () => {
+    if (!userId) return;
+    setLoading(true);
+    try {
+      await fetch(`/api/users/${userId}/tag-orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ qty }),
+      });
+    } catch {
+      /* show confirmation even if network hiccup */
+    } finally {
+      setLoading(false);
+      setSubmitted(true);
+    }
   };
 
   if (submitted) {
@@ -234,24 +250,26 @@ export function OrderTag() {
           transition={{ delay: 0.18 }}
           whileTap={{ scale: 0.97 }}
           onClick={handleOrder}
+          disabled={loading}
           style={{
             width: '100%',
             padding: '18px 0',
             borderRadius: 50,
             border: 'none',
-            background: INDIGO,
+            background: loading ? '#A5B4FC' : INDIGO,
             color: '#FFFFFF',
             ...HEADING,
             fontSize: 16,
             fontWeight: 700,
             letterSpacing: '0.06em',
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(79,70,229,0.28)',
+            cursor: loading ? 'default' : 'pointer',
+            boxShadow: loading ? 'none' : '0 8px 24px rgba(79,70,229,0.28)',
+            transition: 'all 0.2s',
           }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 12px 32px rgba(79,70,229,0.38)'; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 8px 24px rgba(79,70,229,0.28)'; }}
+          onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 12px 32px rgba(79,70,229,0.38)'; }}
+          onMouseLeave={(e) => { if (!loading) (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 8px 24px rgba(79,70,229,0.28)'; }}
         >
-          Place Order — ${price.toFixed(2)}
+          {loading ? 'Processing…' : `Place Order — $${price.toFixed(2)}`}
         </motion.button>
 
         <p style={{ ...BODY, fontSize: 12, color: '#94A3B8', textAlign: 'center', margin: 0 }}>

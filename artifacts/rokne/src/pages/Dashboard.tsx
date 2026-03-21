@@ -3,7 +3,7 @@ import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
 import { useGetUserVehicles } from '@workspace/api-client-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { QrCode, Plus, Car, Download, Tag } from 'lucide-react';
+import { QrCode, Plus, Car, Download, Tag, Shield } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
 import { PrivacyChat } from '@/components/PrivacyChat';
@@ -234,6 +234,14 @@ export function Dashboard() {
   const [showNetworkExpanded, setShowNetworkExpanded] = useState(false);
   const [newFriendName, setNewFriendName] = useState('');
   const [referralCount, setReferralCount] = useState(0);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    fetch('/api/admin/check').then(r => r.json()).then((d: { isAdmin?: boolean }) => {
+      setIsAdmin(!!d.isAdmin);
+    }).catch(() => {});
+  }, [userId]);
 
   const isGuardianActive = !!(userId && crashSecret);
 
@@ -464,6 +472,28 @@ export function Dashboard() {
             </motion.button>
           </div>
         </motion.div>
+
+        {/* Admin link — only visible to admins */}
+        {isAdmin && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            style={{ display: 'flex', justifyContent: 'center', paddingTop: 8 }}
+          >
+            <button
+              onClick={() => setLocation('/admin')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                background: 'none', border: '1px solid rgba(79,70,229,0.25)',
+                borderRadius: 50, padding: '7px 18px', cursor: 'pointer',
+                ...BODY, fontSize: 12, fontWeight: 600, color: INDIGO,
+              }}
+            >
+              <Shield size={12} />
+              Admin Command Center
+            </button>
+          </motion.div>
+        )}
 
       </div>
 
