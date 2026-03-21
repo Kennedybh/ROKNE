@@ -73,5 +73,9 @@
     "vite": "catalog:",
     "wouter": "^3.3.5",
     "zod": "catalog:"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.12.40",
+    "qrcode.react": "^4.2.0"
   }
 }

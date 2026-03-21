@@ -186,6 +186,22 @@ export const TriggerCrashAlertResponse = zod.object({
   smsSent: zod.number().describe("Number of SMS messages sent"),
   callInitiated: zod.boolean(),
   message: zod.string(),
+  simulated: zod
+    .boolean()
+    .optional()
+    .describe("True if in development mode (no real SMS sent)"),
+  logs: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        type: zod.string(),
+        to: zod.string(),
+        message: zod.string(),
+        meta: zod.object({}).passthrough().optional(),
+        createdAt: zod.date(),
+      }),
+    )
+    .optional(),
 });
 
 /**
@@ -222,3 +238,86 @@ export const UpdatePermissionsResponse = zod.object({
   notifications: zod.enum(["granted", "denied", "not_requested", "restricted"]),
   microphone: zod.enum(["granted", "denied", "not_requested", "restricted"]),
 });
+
+/**
+ * Returns safe vehicle data (plate, make, model) for bystander viewing. Does not expose owner PII.
+ * @summary Get public vehicle info for bystander portal
+ */
+export const GetBystanderInfoParams = zod.object({
+  rokneId: zod.coerce.string(),
+});
+
+export const GetBystanderInfoResponse = zod.object({
+  rokneId: zod.string(),
+  plateNumber: zod.string(),
+  make: zod.string(),
+  model: zod.string(),
+  color: zod.string(),
+  year: zod.number().optional(),
+  ownerName: zod.string().describe("First name only, for identification"),
+});
+
+/**
+ * @summary Bystander sends a contact or status event
+ */
+export const BystanderPingParams = zod.object({
+  rokneId: zod.coerce.string(),
+});
+
+export const BystanderPingBody = zod.object({
+  eventType: zod.enum(["message", "blocked_exit", "lights_on", "window_open"]),
+  message: zod.string().optional().describe("Optional message from bystander"),
+  bystanderPhone: zod
+    .string()
+    .optional()
+    .describe("Optional bystander phone for callback"),
+});
+
+export const BystanderPingResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+  simulated: zod.boolean().optional(),
+});
+
+/**
+ * @summary Bystander triggers emergency scan — reveals medical ID and alerts ICE
+ */
+export const BystanderEmergencyParams = zod.object({
+  rokneId: zod.coerce.string(),
+});
+
+export const BystanderEmergencyResponse = zod.object({
+  success: zod.boolean(),
+  bloodType: zod.string().optional(),
+  allergies: zod.string().optional(),
+  criticalInfo: zod.string().optional(),
+  ownerName: zod.string(),
+  iceContacts: zod.array(
+    zod.object({
+      name: zod.string(),
+      relation: zod.string(),
+      phone: zod.string(),
+    }),
+  ),
+  simulated: zod.boolean().optional(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Get simulated message logs (development mode)
+ */
+export const getSystemLogsQueryLimitDefault = 50;
+
+export const GetSystemLogsQueryParams = zod.object({
+  limit: zod.coerce.number().default(getSystemLogsQueryLimitDefault),
+});
+
+export const GetSystemLogsResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.string(),
+  to: zod.string(),
+  message: zod.string(),
+  meta: zod.object({}).passthrough().optional(),
+  createdAt: zod.date(),
+});
+export const GetSystemLogsResponse = zod.array(GetSystemLogsResponseItem);

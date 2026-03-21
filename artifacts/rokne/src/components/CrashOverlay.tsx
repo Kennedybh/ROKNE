@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, PhoneCall, Shield } from 'lucide-react';
+import { AlertTriangle, PhoneCall, Shield, CheckCircle2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface SimulatedLog {
+  type: string;
+  to: string;
+  message: string;
+}
 
 interface CrashOverlayProps {
   triggered: boolean;
@@ -12,17 +19,14 @@ interface CrashOverlayProps {
 const COUNTDOWN_SECONDS = 20;
 const HOLD_DURATION_MS = 1500;
 
-export function CrashOverlay({
-  triggered,
-  userId,
-  lastKnownPosition,
-  onDismiss,
-}: CrashOverlayProps) {
+export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }: CrashOverlayProps) {
   const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
   const [alertSent, setAlertSent] = useState(false);
   const [alertError, setAlertError] = useState<string | null>(null);
+  const [simulated, setSimulated] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [holding, setHolding] = useState(false);
+  const { toast } = useToast();
 
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -46,16 +50,27 @@ export function CrashOverlay({
         body: JSON.stringify(body),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (res.ok) {
         setAlertSent(true);
+        setSimulated(!!data.simulated);
+
+        if (data.simulated && Array.isArray(data.logs)) {
+          data.logs.forEach((log: SimulatedLog) => {
+            toast({
+              title: `[DEV] Simulated ${log.type.toUpperCase()} dispatched`,
+              description: `To ${log.to}: ${log.message.substring(0, 80)}${log.message.length > 80 ? '…' : ''}`,
+            });
+          });
+        }
       } else {
-        const data = await res.json().catch(() => ({}));
         setAlertError(data?.message || 'Failed to send alert');
       }
-    } catch (err) {
+    } catch {
       setAlertError('Network error — alert could not be sent');
     }
-  }, [userId, lastKnownPosition]);
+  }, [userId, lastKnownPosition, toast]);
 
   useEffect(() => {
     if (!triggered) {
@@ -64,6 +79,7 @@ export function CrashOverlay({
       setAlertError(null);
       setHoldProgress(0);
       setHolding(false);
+      setSimulated(false);
       hasSentAlert.current = false;
       if (countdownRef.current) clearInterval(countdownRef.current);
       return;
@@ -80,19 +96,16 @@ export function CrashOverlay({
       });
     }, 1000);
 
-    return () => {
-      if (countdownRef.current) clearInterval(countdownRef.current);
-    };
+    return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
   }, [triggered, sendAlert]);
 
   const startHold = useCallback(() => {
     if (alertSent) return;
     setHolding(true);
     holdStartRef.current = Date.now();
-    let elapsed = 0;
 
     holdTimerRef.current = setInterval(() => {
-      elapsed = Date.now() - (holdStartRef.current ?? Date.now());
+      const elapsed = Date.now() - (holdStartRef.current ?? Date.now());
       const progress = Math.min(elapsed / HOLD_DURATION_MS, 1);
       setHoldProgress(progress);
 
@@ -110,11 +123,9 @@ export function CrashOverlay({
     if (holdTimerRef.current) clearInterval(holdTimerRef.current);
     setHolding(false);
     setHoldProgress(0);
-    holdStartRef.current = null;
   }, []);
 
   const circumference = 2 * Math.PI * 46;
-  const strokeDashoffset = circumference * (1 - holdProgress);
 
   return (
     <AnimatePresence>
@@ -126,160 +137,137 @@ export function CrashOverlay({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
           className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.92)' }}
+          style={{ backgroundColor: 'rgba(0,0,0,0.93)' }}
         >
           {/* Pulsating orange border */}
           <motion.div
             className="absolute inset-0 pointer-events-none"
             animate={{
               boxShadow: [
-                'inset 0 0 0 4px rgba(249,115,22,0.4), 0 0 60px rgba(249,115,22,0.15)',
-                'inset 0 0 0 6px rgba(249,115,22,0.9), 0 0 120px rgba(249,115,22,0.4)',
-                'inset 0 0 0 4px rgba(249,115,22,0.4), 0 0 60px rgba(249,115,22,0.15)',
+                'inset 0 0 0 3px rgba(249,115,22,0.3), 0 0 60px rgba(249,115,22,0.1)',
+                'inset 0 0 0 6px rgba(249,115,22,0.9), 0 0 140px rgba(249,115,22,0.4)',
+                'inset 0 0 0 3px rgba(249,115,22,0.3), 0 0 60px rgba(249,115,22,0.1)',
               ],
             }}
-            transition={{
-              duration: 2.5,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           />
 
-          {/* Frosted glass card */}
           <div
             className="relative w-full max-w-lg mx-4 rounded-3xl p-8 flex flex-col items-center gap-6"
             style={{
-              background: 'rgba(15, 23, 42, 0.85)',
-              backdropFilter: 'blur(24px)',
-              WebkitBackdropFilter: 'blur(24px)',
-              border: '0.5px solid rgba(249,115,22,0.3)',
+              background: 'rgba(10,18,34,0.9)',
+              backdropFilter: 'blur(30px)',
+              WebkitBackdropFilter: 'blur(30px)',
+              border: '0.5px solid rgba(249,115,22,0.25)',
+              boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
             }}
           >
-            {/* Warning icon */}
+            {/* Icon */}
             <motion.div
-              animate={{ scale: [1, 1.08, 1] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
               className="w-20 h-20 rounded-full flex items-center justify-center"
-              style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)' }}
+              style={{ background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.35)' }}
             >
               <AlertTriangle className="w-10 h-10 text-orange-400" />
             </motion.div>
 
-            {/* Title */}
+            {/* Header */}
             <div className="text-center">
-              <div className="text-orange-400 text-xs font-bold tracking-[0.3em] uppercase mb-2">
+              <div className="text-orange-400 text-xs font-black tracking-[0.4em] uppercase mb-2">
                 Kinetic Guardian
               </div>
-              <h1 className="text-3xl font-black text-white tracking-tight mb-2">
-                Impact Detected
-              </h1>
+              <h1 className="text-4xl font-black text-white tracking-tight mb-3">Impact Detected</h1>
 
               {alertSent ? (
                 <div className="space-y-2">
-                  <p className="text-emerald-400 font-semibold text-base">
-                    Emergency contacts notified.
-                  </p>
-                  <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
-                    <PhoneCall className="w-4 h-4" />
-                    <span>Responsiveness call initiated</span>
-                  </div>
+                  {simulated ? (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-center gap-2 text-emerald-400 font-bold">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>[DEV] Simulated Alerts Dispatched</span>
+                      </div>
+                      <p className="text-slate-400 text-xs">Check System Logs on Dashboard for details.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <p className="text-emerald-400 font-semibold">Emergency contacts notified.</p>
+                      <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
+                        <PhoneCall className="w-4 h-4" />
+                        <span>Responsiveness call initiated</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : alertError ? (
-                <p className="text-red-400 text-sm">{alertError}</p>
+                <p className="text-red-400 text-sm px-4">{alertError}</p>
               ) : (
                 <p className="text-slate-300 text-base leading-relaxed">
                   Notifying Emergency Contacts in{' '}
-                  <span className="text-orange-400 font-black text-2xl tabular-nums">
+                  <motion.span
+                    key={countdown}
+                    initial={{ scale: 1.3, color: '#f97316' }}
+                    animate={{ scale: 1, color: '#f97316' }}
+                    className="font-black text-2xl tabular-nums inline-block"
+                  >
                     {countdown}
-                  </span>{' '}
-                  seconds.
+                  </motion.span>{' '}
+                  seconds
                 </p>
               )}
             </div>
 
-            {/* Countdown progress bar */}
+            {/* Progress bar */}
             {!alertSent && !alertError && (
-              <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full bg-orange-500"
-                  style={{
-                    width: `${(countdown / COUNTDOWN_SECONDS) * 100}%`,
-                    transition: 'width 1s linear',
-                  }}
+              <div className="w-full h-1 bg-white/8 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-orange-500 transition-all duration-1000 linear"
+                  style={{ width: `${(countdown / COUNTDOWN_SECONDS) * 100}%` }}
                 />
               </div>
             )}
 
             {/* HALT button */}
             {!alertSent && (
-              <div className="relative flex flex-col items-center gap-3 mt-2">
-                <div className="relative">
-                  {/* SVG circular progress ring */}
-                  <svg
-                    className="absolute inset-0 -rotate-90"
-                    width="100"
-                    height="100"
-                    style={{ pointerEvents: 'none' }}
-                  >
+              <div className="flex flex-col items-center gap-3">
+                <div className="relative w-[100px] h-[100px]">
+                  <svg className="absolute inset-0 -rotate-90" width="100" height="100" style={{ pointerEvents: 'none' }}>
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4" />
                     <circle
-                      cx="50"
-                      cy="50"
-                      r="46"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.08)"
-                      strokeWidth="4"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="46"
-                      fill="none"
-                      stroke="#22c55e"
-                      strokeWidth="4"
+                      cx="50" cy="50" r="46" fill="none" stroke="#22c55e" strokeWidth="4"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
+                      strokeDashoffset={circumference * (1 - holdProgress)}
                       style={{ transition: 'stroke-dashoffset 16ms linear' }}
                     />
                   </svg>
-
-                  {/* Button */}
                   <button
                     onPointerDown={startHold}
                     onPointerUp={cancelHold}
                     onPointerLeave={cancelHold}
                     onPointerCancel={cancelHold}
-                    className="w-[100px] h-[100px] rounded-full font-black text-xs tracking-wider uppercase select-none touch-none transition-transform active:scale-95 cursor-pointer"
+                    className="absolute inset-0 rounded-full font-black uppercase select-none touch-none cursor-pointer flex flex-col items-center justify-center gap-1 transition-all"
                     style={{
-                      background: holding
-                        ? 'rgba(34,197,94,0.15)'
-                        : 'rgba(34,197,94,0.08)',
+                      background: holding ? 'rgba(34,197,94,0.18)' : 'rgba(34,197,94,0.08)',
                       border: '1px solid rgba(34,197,94,0.4)',
                       color: '#22c55e',
-                      lineHeight: '1.2',
                     }}
                   >
-                    <span className="flex flex-col items-center">
-                      <Shield className="w-5 h-5 mb-1" />
-                      <span style={{ fontSize: '9px' }}>HALT</span>
-                      <span style={{ fontSize: '8px', opacity: 0.7 }}>I AM SAFE</span>
-                    </span>
+                    <Shield className="w-5 h-5" />
+                    <span style={{ fontSize: '9px', letterSpacing: '0.1em' }}>HALT</span>
+                    <span style={{ fontSize: '7.5px', opacity: 0.6, letterSpacing: '0.05em' }}>I AM SAFE</span>
                   </button>
                 </div>
-
-                <p className="text-slate-500 text-xs text-center max-w-[180px]">
-                  Hold for 1.5 seconds to cancel alert
-                </p>
+                <p className="text-slate-600 text-xs text-center max-w-[180px]">Hold 1.5 seconds to cancel</p>
               </div>
             )}
 
-            {/* Sent state: close button */}
             {alertSent && (
               <button
                 onClick={onDismiss}
-                className="px-6 py-2 rounded-xl text-sm font-semibold text-white/70 hover:text-white border border-white/10 hover:border-white/20 transition-colors"
+                className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white/60 hover:text-white border border-white/10 hover:border-white/20 transition-colors"
               >
-                Close
+                Dismiss
               </button>
             )}
           </div>

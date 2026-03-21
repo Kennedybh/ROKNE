@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/store/auth-context";
 import { Register } from "@/pages/Register";
 import { Dashboard } from "@/pages/Dashboard";
+import { BystanderPortal } from "@/pages/BystanderPortal";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
@@ -12,19 +13,18 @@ import { useEffect } from "react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      retry: false,
-      refetchOnWindowFocus: false,
-    },
+    queries: { retry: false, refetchOnWindowFocus: false },
   },
 });
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function ProtectedRouter() {
   const { userId } = useAuth();
   const [location, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!userId && location !== "/register") {
+    if (!userId && location !== "/register" && !location.startsWith("/v/")) {
       setLocation("/register");
     } else if (userId && location === "/register") {
       setLocation("/");
@@ -34,6 +34,7 @@ function ProtectedRouter() {
   return (
     <Switch>
       <Route path="/register" component={Register} />
+      <Route path="/v/:rokneId" component={BystanderPortal} />
       <Route path="/" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
@@ -46,7 +47,7 @@ function AppInner() {
 
   return (
     <>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <WouterRouter base={BASE}>
         <ProtectedRouter />
       </WouterRouter>
       <Toaster />

@@ -17,15 +17,21 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BystanderEmergencyResponse,
+  BystanderInfo,
+  BystanderPingRequest,
+  BystanderPingResponse,
   CrashAlertRequest,
   CrashAlertResponse,
   EmergencyContact,
   ErrorResponse,
+  GetSystemLogsParams,
   HealthStatus,
   MedicalId,
   MedicalIdInput,
   PermissionsStatus,
   RegisterUserRequest,
+  SystemLogEntry,
   UpsertEmergencyContactsBody,
   UserProfile,
   VehicleInput,
@@ -1077,3 +1083,360 @@ export const useUpdatePermissions = <
 > => {
   return useMutation(getUpdatePermissionsMutationOptions(options));
 };
+
+/**
+ * Returns safe vehicle data (plate, make, model) for bystander viewing. Does not expose owner PII.
+ * @summary Get public vehicle info for bystander portal
+ */
+export const getGetBystanderInfoUrl = (rokneId: string) => {
+  return `/api/v/${rokneId}`;
+};
+
+export const getBystanderInfo = async (
+  rokneId: string,
+  options?: RequestInit,
+): Promise<BystanderInfo> => {
+  return customFetch<BystanderInfo>(getGetBystanderInfoUrl(rokneId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBystanderInfoQueryKey = (rokneId: string) => {
+  return [`/api/v/${rokneId}`] as const;
+};
+
+export const getGetBystanderInfoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBystanderInfo>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  rokneId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBystanderInfo>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBystanderInfoQueryKey(rokneId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBystanderInfo>>
+  > = ({ signal }) => getBystanderInfo(rokneId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!rokneId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBystanderInfo>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBystanderInfoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBystanderInfo>>
+>;
+export type GetBystanderInfoQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get public vehicle info for bystander portal
+ */
+
+export function useGetBystanderInfo<
+  TData = Awaited<ReturnType<typeof getBystanderInfo>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  rokneId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBystanderInfo>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBystanderInfoQueryOptions(rokneId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Bystander sends a contact or status event
+ */
+export const getBystanderPingUrl = (rokneId: string) => {
+  return `/api/v/${rokneId}/ping`;
+};
+
+export const bystanderPing = async (
+  rokneId: string,
+  bystanderPingRequest: BystanderPingRequest,
+  options?: RequestInit,
+): Promise<BystanderPingResponse> => {
+  return customFetch<BystanderPingResponse>(getBystanderPingUrl(rokneId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bystanderPingRequest),
+  });
+};
+
+export const getBystanderPingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bystanderPing>>,
+    TError,
+    { rokneId: string; data: BodyType<BystanderPingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bystanderPing>>,
+  TError,
+  { rokneId: string; data: BodyType<BystanderPingRequest> },
+  TContext
+> => {
+  const mutationKey = ["bystanderPing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bystanderPing>>,
+    { rokneId: string; data: BodyType<BystanderPingRequest> }
+  > = (props) => {
+    const { rokneId, data } = props ?? {};
+
+    return bystanderPing(rokneId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BystanderPingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bystanderPing>>
+>;
+export type BystanderPingMutationBody = BodyType<BystanderPingRequest>;
+export type BystanderPingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bystander sends a contact or status event
+ */
+export const useBystanderPing = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bystanderPing>>,
+    TError,
+    { rokneId: string; data: BodyType<BystanderPingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bystanderPing>>,
+  TError,
+  { rokneId: string; data: BodyType<BystanderPingRequest> },
+  TContext
+> => {
+  return useMutation(getBystanderPingMutationOptions(options));
+};
+
+/**
+ * @summary Bystander triggers emergency scan — reveals medical ID and alerts ICE
+ */
+export const getBystanderEmergencyUrl = (rokneId: string) => {
+  return `/api/v/${rokneId}/emergency`;
+};
+
+export const bystanderEmergency = async (
+  rokneId: string,
+  options?: RequestInit,
+): Promise<BystanderEmergencyResponse> => {
+  return customFetch<BystanderEmergencyResponse>(
+    getBystanderEmergencyUrl(rokneId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getBystanderEmergencyMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bystanderEmergency>>,
+    TError,
+    { rokneId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bystanderEmergency>>,
+  TError,
+  { rokneId: string },
+  TContext
+> => {
+  const mutationKey = ["bystanderEmergency"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bystanderEmergency>>,
+    { rokneId: string }
+  > = (props) => {
+    const { rokneId } = props ?? {};
+
+    return bystanderEmergency(rokneId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BystanderEmergencyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bystanderEmergency>>
+>;
+
+export type BystanderEmergencyMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bystander triggers emergency scan — reveals medical ID and alerts ICE
+ */
+export const useBystanderEmergency = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bystanderEmergency>>,
+    TError,
+    { rokneId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bystanderEmergency>>,
+  TError,
+  { rokneId: string },
+  TContext
+> => {
+  return useMutation(getBystanderEmergencyMutationOptions(options));
+};
+
+/**
+ * @summary Get simulated message logs (development mode)
+ */
+export const getGetSystemLogsUrl = (params?: GetSystemLogsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/system-logs?${stringifiedParams}`
+    : `/api/system-logs`;
+};
+
+export const getSystemLogs = async (
+  params?: GetSystemLogsParams,
+  options?: RequestInit,
+): Promise<SystemLogEntry[]> => {
+  return customFetch<SystemLogEntry[]>(getGetSystemLogsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSystemLogsQueryKey = (params?: GetSystemLogsParams) => {
+  return [`/api/system-logs`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSystemLogsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSystemLogs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSystemLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSystemLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSystemLogsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSystemLogs>>> = ({
+    signal,
+  }) => getSystemLogs(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSystemLogs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSystemLogsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSystemLogs>>
+>;
+export type GetSystemLogsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get simulated message logs (development mode)
+ */
+
+export function useGetSystemLogs<
+  TData = Awaited<ReturnType<typeof getSystemLogs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSystemLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSystemLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSystemLogsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

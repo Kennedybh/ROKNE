@@ -21,6 +21,10 @@ tags:
     description: Permissions status
   - name: crash
     description: Crash detection and emergency alert
+  - name: bystander
+    description: Bystander portal (zero-app, QR scan access)
+  - name: logs
+    description: System simulation logs
 paths:
   /healthz:
     get:
@@ -293,6 +297,110 @@ paths:
               schema:
                 $ref: "#/components/schemas/PermissionsStatus"
 
+  /v/{rokneId}:
+    get:
+      operationId: getBystanderInfo
+      tags: [bystander]
+      summary: Get public vehicle info for bystander portal
+      description: Returns safe vehicle data (plate, make, model) for bystander viewing. Does not expose owner PII.
+      parameters:
+        - name: rokneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bystander vehicle info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BystanderInfo"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v/{rokneId}/ping:
+    post:
+      operationId: bystanderPing
+      tags: [bystander]
+      summary: Bystander sends a contact or status event
+      parameters:
+        - name: rokneId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BystanderPingRequest"
+      responses:
+        "200":
+          description: Ping logged and owner notified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BystanderPingResponse"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v/{rokneId}/emergency:
+    post:
+      operationId: bystanderEmergency
+      tags: [bystander]
+      summary: Bystander triggers emergency scan — reveals medical ID and alerts ICE
+      parameters:
+        - name: rokneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Emergency triggered, medical data revealed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BystanderEmergencyResponse"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /system-logs:
+    get:
+      operationId: getSystemLogs
+      tags: [logs]
+      summary: Get simulated message logs (development mode)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of system logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SystemLogEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -504,6 +612,13 @@ components:
           type: boolean
         message:
           type: string
+        simulated:
+          type: boolean
+          description: True if in development mode (no real SMS sent)
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SystemLogEntry"
       required:
         - success
         - smsSent
@@ -534,3 +649,122 @@ components:
         - motion
         - notifications
         - microphone
+
+    BystanderInfo:
+      type: object
+      properties:
+        rokneId:
+          type: string
+        plateNumber:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        color:
+          type: string
+        year:
+          type: integer
+        ownerName:
+          type: string
+          description: First name only, for identification
+      required:
+        - rokneId
+        - plateNumber
+        - make
+        - model
+        - color
+        - ownerName
+
+    BystanderPingRequest:
+      type: object
+      properties:
+        eventType:
+          type: string
+          enum:
+            - message
+            - blocked_exit
+            - lights_on
+            - window_open
+        message:
+          type: string
+          description: Optional message from bystander
+        bystanderPhone:
+          type: string
+          description: Optional bystander phone for callback
+      required:
+        - eventType
+
+    BystanderPingResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        simulated:
+          type: boolean
+      required:
+        - success
+        - message
+
+    BystanderEmergencyResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        criticalInfo:
+          type: string
+        ownerName:
+          type: string
+        iceContacts:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              relation:
+                type: string
+              phone:
+                type: string
+            required:
+              - name
+              - relation
+              - phone
+        simulated:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+        - ownerName
+        - iceContacts
+        - message
+
+    SystemLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        to:
+          type: string
+        message:
+          type: string
+        meta:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - to
+        - message
+        - createdAt

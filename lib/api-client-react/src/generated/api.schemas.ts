@@ -92,12 +92,26 @@ export interface CrashAlertRequest {
   lon?: number;
 }
 
+export type SystemLogEntryMeta = { [key: string]: unknown };
+
+export interface SystemLogEntry {
+  id: string;
+  type: string;
+  to: string;
+  message: string;
+  meta?: SystemLogEntryMeta;
+  createdAt: string;
+}
+
 export interface CrashAlertResponse {
   success: boolean;
   /** Number of SMS messages sent */
   smsSent: number;
   callInitiated: boolean;
   message: string;
+  /** True if in development mode (no real SMS sent) */
+  simulated?: boolean;
+  logs?: SystemLogEntry[];
 }
 
 export type PermissionStatus =
@@ -117,7 +131,63 @@ export interface PermissionsStatus {
   microphone: PermissionStatus;
 }
 
+export interface BystanderInfo {
+  rokneId: string;
+  plateNumber: string;
+  make: string;
+  model: string;
+  color: string;
+  year?: number;
+  /** First name only, for identification */
+  ownerName: string;
+}
+
+export type BystanderPingRequestEventType =
+  (typeof BystanderPingRequestEventType)[keyof typeof BystanderPingRequestEventType];
+
+export const BystanderPingRequestEventType = {
+  message: "message",
+  blocked_exit: "blocked_exit",
+  lights_on: "lights_on",
+  window_open: "window_open",
+} as const;
+
+export interface BystanderPingRequest {
+  eventType: BystanderPingRequestEventType;
+  /** Optional message from bystander */
+  message?: string;
+  /** Optional bystander phone for callback */
+  bystanderPhone?: string;
+}
+
+export interface BystanderPingResponse {
+  success: boolean;
+  message: string;
+  simulated?: boolean;
+}
+
+export type BystanderEmergencyResponseIceContactsItem = {
+  name: string;
+  relation: string;
+  phone: string;
+};
+
+export interface BystanderEmergencyResponse {
+  success: boolean;
+  bloodType?: string;
+  allergies?: string;
+  criticalInfo?: string;
+  ownerName: string;
+  iceContacts: BystanderEmergencyResponseIceContactsItem[];
+  simulated?: boolean;
+  message: string;
+}
+
 export type UpsertEmergencyContactsBody = {
   /** @maxItems 3 */
   contacts: EmergencyContactInput[];
+};
+
+export type GetSystemLogsParams = {
+  limit?: number;
 };

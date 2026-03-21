@@ -16,94 +16,90 @@ pnpm workspace monorepo using TypeScript. ROKNE — Vehicle Privacy & Active Saf
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 - **Frontend**: React + Vite, Tailwind CSS, shadcn/ui, Framer Motion, Lucide Icons
+- **Phone**: libphonenumber-js (E.164 formatting, country code picker)
+- **QR**: qrcode.react
 
 ## ROKNE Features
 
 ### Registration Flow (5 steps)
-1. **Identity Core** — User Profile: Name, Encrypted Phone, Email
-2. **ICE Network** — 3 Emergency Contacts (Name, Relation, Phone)
+1. **Identity Core** — User Profile: Name, Encrypted Phone (E.164 via country picker), Email
+2. **ICE Network** — 3 Emergency Contacts with country code phone pickers
 3. **Vehicle Node** — Plate Number, Make, Model, Color, Year; auto-generates ROKNE-ID (UUID)
 4. **Medical ID** — Blood Type, Allergies, Critical Info (encrypted at rest via base64 + DB)
 5. **Sensor Modules** — Permissions: Location (Always), Motion/Accelerometer, Notifications, Microphone
 
 ### Dashboard
-- Shield system status indicator
-- Vehicle node card with ROKNE-ID
-- ICE Network contacts
-- Sensor Modules / permissions status
-- Medical ID status (shows "[ENCRYPTED]" for critical info)
+- Shield system status with pulse animation
+- Vehicle Node card (Plate, Make/Model, Color/Year, ROKNE-ID)
+- **ROKNE Tag** — collapsible QR code section pointing to `/v/[ROKNE-ID]`; copy link button
+- **System Logs** — collapsible dev-mode simulated message log panel
+- Medical ID card (blood type visible, critical info redacted)
+- ICE Network contacts list
+- Sensor Modules permissions status with animated indicators
 
-### Branding
-- Background: `#0F172A` (deep charcoal/navy)
-- Glassmorphic cards: `backdrop-blur-[15px]`, `border-white/5`
-- Accent: cyan (`#06B6D4`) / electric blue
-- Font: Inter
+### Kinetic Guardian (Crash Detection)
+- `useKineticGuardian` hook: GPS velocity (>25 km/h) + DeviceMotion (>18G) threshold
+- `CrashOverlay` component: glassmorphic overlay with orange pulse border, 20-second countdown
+- Hold-to-dismiss button (1.5s long press) — ring SVG progress indicator
+- On countdown=0: POST `/api/crash-alert` → dev mode simulated SMS/call + toast notifications
 
-## Structure
+### Bystander Portal (`/v/:rokneId`)
+- Zero-app page — no login required, accessible by anyone who scans the QR
+- **Header**: Plate number, vehicle info (never exposes owner PII)
+- **Secure Contact**: masked message/call (hides both parties' numbers)
+- **Vehicle Status**: Blocked Exit / Lights On / Window Open buttons → notify owner via simulated SMS
+- **Emergency Scan**: reveals Medical ID + ICE contacts + one-tap emergency services call
 
-```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   ├── api-server/         # Express API server
-│   └── rokne/              # ROKNE web app (React + Vite, at /)
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts
+### Dev Mode Messaging (no Twilio needed)
+- When `TWILIO_ACCOUNT_SID` is absent, all SMS/calls are simulated
+- Logged to `system_logs` PostgreSQL table
+- Crash overlay shows toast: "Simulated SMS sent to [number]: [message]"
+- Dashboard System Logs panel shows all historical logs
+
+## Architecture
+
+```
+artifacts/
+  api-server/      — Express API (port 8080, proxied at /api)
+    src/lib/messaging.ts  — Dev/prod SMS switching
+    src/routes/
+      crash-alert.ts      — POST /api/crash-alert
+      bystander.ts        — GET/POST /api/v/:rokneId
+      system-logs.ts      — GET /api/system-logs
+      users.ts            — All user/vehicle/medical/permissions routes
+  rokne/           — React+Vite frontend (port from $PORT, at /)
+    src/pages/
+      Register.tsx        — 5-step onboarding
+      Dashboard.tsx       — Main dashboard with QR + logs
+      BystanderPortal.tsx — Zero-app bystander portal
+    src/components/
+      CrashOverlay.tsx    — SOS overlay
+      ui/phone-input.tsx  — Country code picker + E.164 formatter
+    src/hooks/
+      useKineticGuardian.ts — GPS + accelerometer crash detection
+lib/
+  api-spec/        — OpenAPI 3.1 spec (source of truth)
+  api-client-react/ — Generated React Query hooks (via Orval)
+  api-zod/         — Generated Zod validators
+  db/              — Drizzle ORM schema + migrations
 ```
 
-## Database Schema
+## Database Tables
+- `users` — id, name, email, phone_encrypted (base64)
+- `emergency_contacts` — id, user_id, name, relation, phone, order
+- `vehicles` — id, user_id, rokne_id (UUID), plate_number, make, model, color, year
+- `medical_id` — id, user_id, blood_type, allergies, critical_info_encrypted
+- `permissions` — id, user_id, location/motion/notifications/microphone (enum)
+- `system_logs` — id, type, to, message, meta (jsonb), created_at
 
-- `users` — ID (UUID), name, email, phone_encrypted
-- `emergency_contacts` — ID, user_id (FK), name, relation, phone, order (1-3)
-- `vehicles` — ID, user_id (FK), rokne_id (UUID auto-gen), plate_number, make, model, color, year
-- `medical_id` — ID, user_id (FK), blood_type, allergies, critical_info_encrypted
-- `permissions` — ID, user_id (FK), location, motion, notifications, microphone (status enum)
+## Environment Variables
+- `DATABASE_URL` — PostgreSQL connection string (auto-provided)
+- `TWILIO_ACCOUNT_SID` — Optional. Without it, dev mode simulated messaging is active
+- `TWILIO_AUTH_TOKEN` — Optional Twilio auth
+- `TWILIO_FROM_NUMBER` — Optional Twilio sender number (E.164)
 
-## API Endpoints
-
-All endpoints under `/api`:
-- `GET /api/healthz`
-- `POST /api/users/register`
-- `GET /api/users/:id`
-- `GET/POST /api/users/:id/emergency-contacts`
-- `GET/POST /api/users/:id/vehicles`
-- `GET/PUT /api/users/:id/medical`
-- `GET/PUT /api/users/:id/permissions`
-
-## TypeScript & Composite Projects
-
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
-
-- **Always typecheck from the root** — run `pnpm run typecheck`
-- **`emitDeclarationOnly`** — only emit `.d.ts` files during typecheck
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array
-
-## Root Scripts
-
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API client and Zod schemas
-- `pnpm --filter @workspace/db run push` — push DB schema changes
-
-## Packages
-
-### `artifacts/api-server` (`@workspace/api-server`)
-Express 5 API server. Routes in `src/routes/`.
-
-### `artifacts/rokne` (`@workspace/rokne`)
-ROKNE web app at path `/`. React + Vite with glassmorphic dark theme.
-
-### `lib/db` (`@workspace/db`)
-Database layer using Drizzle ORM with PostgreSQL.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-OpenAPI 3.1 spec and Orval config.
-
-### `lib/api-zod` (`@workspace/api-zod`)
-Generated Zod schemas from the OpenAPI spec.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-Generated React Query hooks from the OpenAPI spec.
+## Key Design Decisions
+- Phone numbers stored in E.164 format, base64-encoded (not truly encrypted — upgrade to AES if needed)
+- ROKNE-ID is the vehicle's public identifier; never exposes user UUID or phone to bystanders
+- QR code in dashboard points to `[origin]/v/[ROKNE-ID]` — safe for printing on vehicle
+- Simulated messaging always logs to DB for verifiability even without Twilio

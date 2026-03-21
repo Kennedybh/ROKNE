@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { usersTable, emergencyContactsTable } from "@workspace/db/schema";
 import { TriggerCrashAlertBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
-import twilio from "twilio";
+import { sendSms, initiateCall, isDevMode } from "../lib/messaging";
 
 const router: IRouter = Router();
 
@@ -23,19 +23,6 @@ router.post("/crash-alert", async (req, res) => {
   }
 
   const { userId, lat, lon } = parsed.data;
-
-  const accountSid = process.env["TWILIO_ACCOUNT_SID"];
-  const authToken = process.env["TWILIO_AUTH_TOKEN"];
-  const fromNumber = process.env["TWILIO_FROM_NUMBER"];
-
-  if (!accountSid || !authToken || !fromNumber) {
-    req.log.warn("Twilio credentials not configured — crash alert not sent");
-    res.status(503).json({
-      error: "service_unavailable",
-      message: "SMS/call service not configured. Please set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER.",
-    });
-    return;
-  }
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
@@ -59,44 +46,38 @@ router.post("/crash-alert", async (req, res) => {
 
   const smsBody = `ROKNE ALERT: ${userName} has been in a high-impact event. Location: ${locationText}`;
 
-  const client = twilio(accountSid, authToken);
-
+  const simulated = isDevMode();
+  const simulatedLogs: { type: string; to: string; message: string }[] = [];
   let smsSent = 0;
   let callInitiated = false;
 
-  const smsPromises = contacts.map(async (contact) => {
-    try {
-      await client.messages.create({
-        body: smsBody,
-        from: fromNumber,
-        to: contact.phone,
-      });
+  const meta = { userId, lat, lon, trigger: "kinetic_guardian" };
+
+  const smsResults = await Promise.allSettled(
+    contacts.map((c) => sendSms(c.phone, smsBody, meta, req.log))
+  );
+
+  for (const r of smsResults) {
+    if (r.status === "fulfilled" && r.value.ok) {
       smsSent++;
-    } catch (err) {
-      req.log.error({ err, contactId: contact.id }, "Failed to send SMS to ICE contact");
+      if (r.value.log) simulatedLogs.push(r.value.log);
     }
-  });
-
-  await Promise.allSettled(smsPromises);
-
-  try {
-    await client.calls.create({
-      url: "http://demo.twilio.com/docs/voice.xml",
-      from: fromNumber,
-      to: userPhone,
-    });
-    callInitiated = true;
-  } catch (err) {
-    req.log.error({ err }, "Failed to initiate responsiveness call to user");
   }
 
-  req.log.info({ userId, smsSent, callInitiated }, "Crash alert dispatched");
+  const callResult = await initiateCall(userPhone, meta, req.log);
+  callInitiated = callResult.ok;
+  if (callResult.log) simulatedLogs.push(callResult.log);
 
+  req.log.info({ userId, smsSent, callInitiated, simulated }, "Crash alert dispatched");
+
+  const modeLabel = simulated ? "[DEV MODE] Simulated" : "Live";
   res.json({
     success: true,
     smsSent,
     callInitiated,
-    message: `Alert dispatched: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
+    simulated,
+    message: `${modeLabel}: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
+    logs: simulated ? simulatedLogs : [],
   });
 });
 

@@ -5,6 +5,7 @@
  * ROKNE Vehicle Privacy & Active Safety API
  * OpenAPI spec version: 0.1.0
  */
+import type { SystemLogEntry } from "./systemLogEntry";
 
 export interface CrashAlertResponse {
   success: boolean;
@@ -12,4 +13,7 @@ export interface CrashAlertResponse {
   smsSent: number;
   callInitiated: boolean;
   message: string;
+  /** True if in development mode (no real SMS sent) */
+  simulated?: boolean;
+  logs?: SystemLogEntry[];
 }

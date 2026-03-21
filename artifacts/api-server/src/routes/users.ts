@@ -146,6 +146,11 @@ router.post("/:userId/emergency-contacts", async (req, res) => {
 
   await db.delete(emergencyContactsTable).where(eq(emergencyContactsTable.userId, userId));
 
+  if (contacts.length === 0) {
+    res.json([]);
+    return;
+  }
+
   const inserted = await db
     .insert(emergencyContactsTable)
     .values(contacts.map((c, i) => ({ ...c, userId, order: i + 1 })))
