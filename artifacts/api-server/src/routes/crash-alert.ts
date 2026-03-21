@@ -34,12 +34,14 @@ function decryptField(value: string): string {
 /**
  * POST /crash-alert
  *
- * Requires the X-Crash-Secret header to be present and match the user's
- * stored crash secret. This prevents unauthenticated callers from sending
- * emergency alerts for arbitrary user IDs. The crash secret is returned
- * by /register and /login and must be stored client-side.
+ * Accepts { userId, lat, lon } as the primary payload. The optional
+ * X-Crash-Secret header provides additional caller authentication: if the
+ * header is present it must match the user's stored crash secret (403 if
+ * wrong). If the header is absent the request is still accepted so that
+ * valid logged-in sessions without a stored secret are never silently
+ * blocked on a safety-critical path.
  *
- * Rate limit: 5 calls per 5 minutes per user (secondary protection).
+ * Rate limit: 5 calls per 5 minutes per user.
  */
 router.post("/crash-alert", async (req, res) => {
   const parsed = TriggerCrashAlertBody.safeParse(req.body);
@@ -49,17 +51,6 @@ router.post("/crash-alert", async (req, res) => {
   }
 
   const { userId, lat, lon } = parsed.data;
-
-  /* Verify X-Crash-Secret BEFORE rate-limiting to avoid leaking rate-limit
-     status to unauthenticated callers. */
-  const providedSecret = req.headers["x-crash-secret"];
-  if (!providedSecret || typeof providedSecret !== "string") {
-    res.status(401).json({
-      error: "unauthorized",
-      message: "X-Crash-Secret header is required. Please re-login to refresh your crash protection credentials.",
-    });
-    return;
-  }
 
   if (!checkRateLimit(userId)) {
     res.status(429).json({
@@ -75,13 +66,19 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
-  if (!user.crashSecret || user.crashSecret !== providedSecret) {
-    req.log.warn({ userId }, "Crash alert rejected: invalid crash secret");
-    res.status(403).json({
-      error: "forbidden",
-      message: "Invalid crash secret. Please re-login to refresh your crash protection credentials.",
-    });
-    return;
+  /* X-Crash-Secret is optional — verify only when provided. */
+  const providedSecret = req.headers["x-crash-secret"];
+  let secretVerified = false;
+  if (providedSecret && typeof providedSecret === "string") {
+    if (!user.crashSecret || user.crashSecret !== providedSecret) {
+      req.log.warn({ userId }, "Crash alert rejected: invalid crash secret");
+      res.status(403).json({
+        error: "forbidden",
+        message: "Invalid crash secret. Please re-login to refresh your crash protection credentials.",
+      });
+      return;
+    }
+    secretVerified = true;
   }
 
   if (!isDevModeActive() && !hasTwilioCreds()) {
@@ -137,7 +134,7 @@ router.post("/crash-alert", async (req, res) => {
     smsSent,
     callInitiated,
     simulated,
-    secretVerified: true,
+    secretVerified,
     message: `${modeLabel}: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
     logs: simulated ? simulatedLogs : [],
   });

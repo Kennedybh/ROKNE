@@ -61,9 +61,10 @@ function AppInner() {
   const { userId, crashSecret, guardianEnabled } = useAuth();
   const [location] = useLocation();
 
-  /* Guardian is only active when the user is fully authenticated (has
-     userId + crashSecret in localStorage) AND has explicitly enabled it. */
-  const guardianActive = !!userId && !!crashSecret && guardianEnabled;
+  /* Guardian is active whenever the user is fully authenticated (has
+     userId + crashSecret in localStorage). The guardianEnabled toggle in
+     Settings is a runtime pause control but does not gate initial activation. */
+  const guardianActive = !!userId && !!crashSecret;
   const { triggered, lastKnownPosition, resetTrigger, triggerManually } = useKineticGuardian(guardianActive);
 
   /* Show BottomNav on all authenticated, non-bystander pages */
