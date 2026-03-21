@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldAlert, PhoneCall, CheckCircle2, MapPin } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, PhoneCall, CheckCircle2, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface SimulatedLog {
@@ -406,37 +406,86 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
               </div>
             )}
 
-            {/* Hold-to-cancel pill */}
+            {/* ── Premium Safety Dial ── */}
             {!alertSent && (
-              <div className="w-full space-y-2">
-                <div className="relative w-full overflow-hidden rounded-2xl select-none touch-none"
-                  style={{ height: 60 }}
+              <div className="flex flex-col items-center gap-3 mt-2">
+                {/* Dial container — SVG ring + button layered */}
+                <div
+                  className="relative select-none touch-none"
+                  style={{ width: 140, height: 140 }}
                   onPointerDown={startHold}
                   onPointerUp={cancelHold}
                   onPointerLeave={cancelHold}
                   onPointerCancel={cancelHold}
                 >
-                  {/* Base fill */}
-                  <div className="absolute inset-0 rounded-2xl"
-                    style={{ background: '#10b981' }} />
-                  {/* Progress fill overlay — darkens from left to show progress */}
+                  {/* SVG progress arc — sits on top of button as a ring */}
+                  <svg
+                    className="absolute inset-0 -rotate-90 pointer-events-none"
+                    width="140" height="140"
+                  >
+                    {/* Track */}
+                    <circle
+                      cx="70" cy="70" r="66"
+                      fill="none"
+                      stroke="rgba(16,185,129,0.15)"
+                      strokeWidth="4"
+                    />
+                    {/* Progress arc */}
+                    <circle
+                      cx="70" cy="70" r="66"
+                      fill="none"
+                      stroke="#10b981"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 66}`}
+                      strokeDashoffset={`${2 * Math.PI * 66 * (1 - holdProgress)}`}
+                      style={{ transition: 'stroke-dashoffset 16ms linear' }}
+                    />
+                  </svg>
+
+                  {/* The dial button */}
                   <div
-                    className="absolute inset-y-0 left-0 rounded-2xl"
+                    className="absolute inset-0 rounded-full flex flex-col items-center justify-center gap-1 cursor-pointer"
                     style={{
-                      width: `${holdProgress * 100}%`,
-                      background: 'rgba(255,255,255,0.22)',
-                      transition: 'width 16ms linear',
+                      background: '#0f172a',
+                      border: `4px solid ${holding ? 'rgba(52,211,153,0.9)' : 'rgba(16,185,129,0.3)'}`,
+                      boxShadow: holding
+                        ? '0 0 30px rgba(16,185,129,0.4)'
+                        : '0 0 30px rgba(16,185,129,0.15)',
+                      transform: holding ? 'scale(0.95)' : 'scale(1)',
+                      transition: 'border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease',
                     }}
-                  />
-                  {/* Button text */}
-                  <div className="absolute inset-0 flex items-center justify-center gap-2 pointer-events-none">
-                    <CheckCircle2 className="w-5 h-5 text-white" />
-                    <span className="text-white font-bold text-base tracking-wide">
-                      {holding ? 'HOLD…' : 'I AM SAFE — CANCEL'}
+                  >
+                    <ShieldCheck
+                      style={{
+                        width: 28, height: 28,
+                        color: holding ? '#34d399' : '#10b981',
+                        transition: 'color 0.15s ease',
+                      }}
+                    />
+                    <span style={{
+                      fontFamily: 'Montserrat, sans-serif',
+                      fontWeight: 700, fontSize: 16, letterSpacing: '0.18em',
+                      color: '#ffffff',
+                      lineHeight: 1,
+                    }}>
+                      HALT
+                    </span>
+                    <span style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontWeight: 600, fontSize: 9, letterSpacing: '0.18em',
+                      textTransform: 'uppercase',
+                      color: holding ? '#34d399' : '#10b981',
+                      transition: 'color 0.15s ease',
+                    }}>
+                      I AM SAFE
                     </span>
                   </div>
                 </div>
-                <p className="text-slate-600 text-xs text-center">Hold for 1.5 seconds to cancel alert</p>
+
+                <p className="text-slate-500 text-xs text-center">
+                  Hold for 1.5 seconds to cancel alert
+                </p>
               </div>
             )}
 
