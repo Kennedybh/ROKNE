@@ -344,9 +344,6 @@ export function Settings() {
   /* privacy toggles */
   const [bystanderVisible, setBystanderVisible] = useState(true);
 
-  /* invite copy */
-  const [inviteCopied, setInviteCopied] = useState(false);
-
   useEffect(() => {
     if (!userId) return;
     fetch(`/api/users/${userId}`)
@@ -365,13 +362,7 @@ export function Settings() {
 
   const handleLogout = () => { logout(); navigate('/register'); };
 
-  const handleInvite = () => {
-    const link = `${window.location.origin}?ref=rokne`;
-    navigator.clipboard.writeText(link);
-    setInviteCopied(true);
-    toast({ title: 'Invite link copied!', description: 'Share it to grow the ROKNE network.', duration: 4000 });
-    setTimeout(() => setInviteCopied(false), 3000);
-  };
+  const handleInvite = () => navigate('/invite');
 
   const handleGuardianToggle = async () => {
     if (guardianEnabled) { setGuardianEnabled(false); return; }
@@ -562,14 +553,6 @@ export function Settings() {
               sub="Grow the ROKNE safety network"
               onClick={handleInvite}
               isLast
-              right={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ ...BODY, fontSize: 12, color: inviteCopied ? '#22c55e' : '#22D3EE', fontWeight: 600 }}>
-                    {inviteCopied ? 'Copied!' : 'Copy Link'}
-                  </span>
-                  <ChevronRight size={14} color="#334155" />
-                </div>
-              }
             />
           </div>
         </motion.div>

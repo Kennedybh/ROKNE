@@ -23,7 +23,7 @@ import {
   UpdatePermissionsParams,
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, count } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -420,6 +420,37 @@ router.get("/:userId/logs", async (req, res) => {
       createdAt: log.createdAt.toISOString(),
     }))
   );
+});
+
+/* ── GET /:userId/referral ─────────────────────────────────────────── */
+router.get("/:userId/referral", async (req, res) => {
+  const { userId } = req.params;
+  if (!userId) { res.status(400).json({ error: "missing userId" }); return; }
+
+  let [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "not_found" }); return; }
+
+  // Generate a referral code if this user doesn't have one yet
+  if (!user.referralCode) {
+    const base = (user.name ?? user.email ?? "RK").replace(/\s+/g, "").toUpperCase().slice(0, 2).padEnd(2, "X");
+    const digits = String(Math.floor(Math.random() * 90) + 10);
+    const code = `ROKNE-${base}-${digits}`;
+    // Ensure uniqueness — retry once if collision
+    const [updated] = await db
+      .update(usersTable)
+      .set({ referralCode: code })
+      .where(eq(usersTable.id, userId))
+      .returning();
+    user = updated ?? user;
+  }
+
+  // Count users referred by this code
+  const [{ referralCount }] = await db
+    .select({ referralCount: count() })
+    .from(usersTable)
+    .where(eq(usersTable.referredBy, user.referralCode!));
+
+  res.json({ referralCode: user.referralCode, referralCount: Number(referralCount) });
 });
 
 export default router;

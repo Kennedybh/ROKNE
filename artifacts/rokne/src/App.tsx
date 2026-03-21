@@ -11,6 +11,7 @@ import { Privacy } from "@/pages/Privacy";
 import { Terms } from "@/pages/Terms";
 import { RegisterVehicle } from "@/pages/RegisterVehicle";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
+import { Invite } from "@/pages/Invite";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
@@ -25,7 +26,7 @@ const queryClient = new QueryClient({
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const PUBLIC_PATHS = ["/register", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/register", "/privacy", "/terms", "/invite"];
 
 function LoadingScreen() {
   return (
@@ -98,6 +99,7 @@ function AppShell() {
         <Route path="/register" component={Register} />
         <Route path="/register-vehicle" component={RegisterVehicle} />
         <Route path="/emergency-contacts" component={EmergencyContacts} />
+        <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
         <Route path="/privacy" component={Privacy} />
