@@ -1,0 +1,67 @@
+Task: Build the "Universal Trust" Registration & Onboarding Flow
+
+1. The Registration Page Layout (/register):
+
+Background: Soft Off-White (bg-slate-50).
+
+Container: A clean, centrally aligned pure white card (max-w-md w-full bg-white rounded-[24px] shadow-sm p-8).
+
+Header: >     * Logo: ROKNE text logo centered at the top.
+
+Title: "Create your secure account" (Deep Slate, Bold, 24px).
+
+Subtitle: "Join the universal vehicle safety network." (Gray, 14px).
+
+2. The Input Fields (Clean & Legible):
+
+Create a vertically stacked form with gap-4. All inputs must be tall (min-h-[48px]), with soft borders (border-slate-200 focus:border-indigo-500 rounded-xl bg-slate-50/50).
+
+Fields Required:
+
+Full Name
+
+Email Address
+
+Phone Number (with country code prefix UI).
+
+Date of Birth (Date picker input).
+
+Gender (Clean dropdown: Male, Female, Prefer not to say).
+
+Password (Include a 'show/hide' eye icon on the right).
+
+3. Agreements & Primary Action:
+
+Agreements: A single checkbox at the bottom. "I agree to the Terms of Service and Privacy Policy." (Make the links clickable and Indigo).
+
+Register Button: A massive, pill-shaped Vibrant Indigo button (w-full bg-indigo-600 text-white rounded-full py-3.5 font-semibold mt-2). Text: "Create Account".
+
+4. Social Login (Frictionless Entry):
+
+Below the register button, add a divider: <div className="relative flex items-center py-4"><div className="flex-grow border-t border-slate-200"></div><span className="flex-shrink-0 mx-4 text-slate-400 text-sm">Or continue with</span><div className="flex-grow border-t border-slate-200"></div></div>
+
+Add a horizontal flex row of Social Login buttons.
+
+Buttons: Google, Facebook, Apple. Style them as pill-shaped outline buttons with the respective brand icons (border border-slate-200 hover:bg-slate-50 text-slate-700).
+
+5. The Success State (Welcome Sequence):
+
+When the form successfully submits, transition the white card into a Success Modal.
+
+Visual: A large, animated Emerald checkmark.
+
+Text: "Registration Successful!" followed by "Welcome to ROKNE, [User's First Name]."
+
+Action: Auto-redirect to the Dashboard after 2.5 seconds, or provide a "Let's Go" button.
+
+6. Post-Login "Getting Started" Dashboard:
+
+On the /dashboard, if a user is brand new (e.g., they have 0 vehicles), show a "Welcome Setup" banner at the top of the screen.
+
+Provide 3 clear, actionable cards to complete their profile:
+
+🚗 Add Your First Vehicle: (Routes to /vehicles to generate their QR tag).
+
+🛡️ Setup Emergency Contacts: (Routes to /settings/contacts).
+
+🔒 Enable Biometric Login: (A direct toggle switch right on the card to enable FaceID/Fingerprint using the Web Authentication API).
