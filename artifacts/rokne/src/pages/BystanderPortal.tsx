@@ -1,101 +1,140 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Phone, MessageSquare, AlertTriangle, Car, Heart,
-  ShieldCheck, Zap, Lightbulb, DoorOpen, Wind, ArrowLeft
+  Lock, CheckCircle2, Lightbulb, ParkingSquare,
+  AppWindow, Send, Loader2,
 } from 'lucide-react';
 import { useGetBystanderInfo, useBystanderPing, useBystanderEmergency } from '@workspace/api-client-react';
 import { PrivacyChat } from '@/components/PrivacyChat';
 
-const HEADING = { fontFamily: 'Montserrat, sans-serif' };
-const BODY = { fontFamily: 'Inter, sans-serif' };
-
-function GlassPanel({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
-  return (
-    <div
-      className={`rounded-2xl p-5 ${className}`}
-      style={{
-        background: 'rgba(15,23,42,0.65)',
-        backdropFilter: 'blur(15px)',
-        WebkitBackdropFilter: 'blur(15px)',
-        border: '0.5px solid rgba(255,255,255,0.1)',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-type ActionColor = 'platinum' | 'orange' | 'red' | 'green' | 'cyan';
 type PingEventType = 'message' | 'blocked_exit' | 'lights_on' | 'window_open';
 
-function ActionButton({
-  children, onClick, color = 'platinum', disabled = false, size = 'md',
-}: {
-  children: React.ReactNode; onClick: () => void;
-  color?: ActionColor; disabled?: boolean; size?: 'sm' | 'md' | 'lg';
-}) {
-  const colorMap: Record<ActionColor, { bg: string; border: string; text: string }> = {
-    platinum: { bg: 'rgba(192,192,192,0.08)', border: 'rgba(192,192,192,0.2)', text: '#C0C0C0' },
-    cyan:     { bg: 'rgba(34,211,238,0.1)',   border: 'rgba(34,211,238,0.3)',   text: '#22D3EE' },
-    orange:   { bg: 'rgba(249,115,22,0.1)',   border: 'rgba(249,115,22,0.3)',   text: '#f97316' },
-    red:      { bg: 'rgba(239,68,68,0.12)',    border: 'rgba(239,68,68,0.4)',    text: '#ef4444' },
-    green:    { bg: 'rgba(34,197,94,0.1)',     border: 'rgba(34,197,94,0.3)',    text: '#22c55e' },
+/* ── Quick action card ─────────────────────────────────────────────── */
+interface QuickAction {
+  id: PingEventType;
+  emoji: string;
+  label: string;
+  message: string;
+  icon: React.ElementType;
+}
+
+const QUICK_ACTIONS: QuickAction[] = [
+  { id: 'lights_on',    emoji: '💡', label: 'Lights are on',   message: 'Your headlights are on.',          icon: Lightbulb },
+  { id: 'blocked_exit', emoji: '🚗', label: 'Blocking my car', message: 'You are blocking my vehicle.',     icon: Car },
+  { id: 'window_open',  emoji: '🪟', label: 'Window is open',  message: 'A window is left open.',           icon: AppWindow },
+  { id: 'message',      emoji: '🅿️', label: 'Parking issue',   message: 'There is a parking issue.',        icon: ParkingSquare },
+];
+
+function QuickActionCard({
+  action, onTap, disabled,
+}: { action: QuickAction; onTap: (id: PingEventType, msg: string) => Promise<void>; disabled: boolean }) {
+  const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handle = async () => {
+    if (sent || loading || disabled) return;
+    setLoading(true);
+    try {
+      await onTap(action.id, action.message);
+      setSent(true);
+    } finally {
+      setLoading(false);
+    }
   };
-  const sizeClass = { sm: 'py-3 px-3 text-[11px]', md: 'py-3.5 px-5 text-xs', lg: 'py-5 px-6 text-sm' }[size];
-  const c = colorMap[color];
 
   return (
     <motion.button
-      whileHover={{ scale: disabled ? 1 : 1.02 }}
-      whileTap={{ scale: disabled ? 1 : 0.97 }}
-      onClick={onClick}
-      disabled={disabled}
-      className={`w-full ${sizeClass} rounded-xl font-bold transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed tracking-wider uppercase`}
+      onClick={handle}
+      whileTap={{ scale: sent ? 1 : 0.95 }}
+      disabled={disabled || loading}
       style={{
-        background: c.bg,
-        border: `0.5px solid ${c.border}`,
-        color: c.text,
-        backdropFilter: 'blur(8px)',
-        ...HEADING,
+        background: sent ? 'rgba(16,185,129,0.06)' : '#FFFFFF',
+        border: `1.5px solid ${sent ? 'rgba(16,185,129,0.25)' : '#E2E8F0'}`,
+        borderRadius: 16,
+        padding: '16px 12px',
+        cursor: sent ? 'default' : 'pointer',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+        boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
+        transition: 'border-color 0.2s, background 0.2s',
+        minHeight: 100,
+        justifyContent: 'center',
       }}
     >
-      {children}
+      <AnimatePresence mode="wait" initial={false}>
+        {sent ? (
+          <motion.div key="check" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ duration: 0.2 }}>
+            <CheckCircle2 size={26} color="#10b981" />
+          </motion.div>
+        ) : loading ? (
+          <motion.div key="load" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Loader2 size={22} color="#94A3B8" className="animate-spin" />
+          </motion.div>
+        ) : (
+          <motion.span key="emoji" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontSize: 26, lineHeight: 1 }}>
+            {action.emoji}
+          </motion.span>
+        )}
+      </AnimatePresence>
+
+      <span style={{
+        fontFamily: 'Inter, sans-serif',
+        fontWeight: sent ? 600 : 500,
+        fontSize: 12,
+        color: sent ? '#059669' : '#334155',
+        textAlign: 'center',
+        lineHeight: 1.3,
+      }}>
+        {sent ? 'Message Sent!' : action.label}
+      </span>
     </motion.button>
   );
 }
 
+/* ── Main portal ───────────────────────────────────────────────────── */
 export function BystanderPortal() {
   const params = useParams<{ rokneId: string }>();
   const rokneId = params.rokneId ?? '';
 
-  const [view, setView] = useState<'main' | 'emergency'>('main');
-  const [statusSent, setStatusSent] = useState<string | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [view, setView]           = useState<'main' | 'emergency'>('main');
+  const [toastMsg, setToastMsg]   = useState<string | null>(null);
+  const [chatOpen, setChatOpen]   = useState(false);
+  const [customMsg, setCustomMsg] = useState('');
+  const [sendingCustom, setSendingCustom] = useState(false);
   const [emergencyData, setEmergencyData] = useState<{
-    bloodType?: string | null;
-    allergies?: string | null;
-    criticalInfo?: string | null;
-    ownerName?: string;
-    iceContacts?: { name: string; relation: string; phone: string }[];
+    bloodType?: string | null; allergies?: string | null; criticalInfo?: string | null;
+    ownerName?: string; iceContacts?: { name: string; relation: string; phone: string }[];
     simulated?: boolean;
   } | null>(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: info, isLoading, isError } = useGetBystanderInfo(rokneId);
   const { mutateAsync: ping, isPending: isPinging } = useBystanderPing();
   const { mutateAsync: emergency, isPending: isEmergency } = useBystanderEmergency();
 
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4000);
+  };
+
   const handlePing = async (eventType: PingEventType, message?: string) => {
+    await ping({ rokneId, data: { eventType, message, bystanderPhone: undefined } });
+  };
+
+  const handleCustomSend = async () => {
+    const text = customMsg.trim();
+    if (!text) return;
+    setSendingCustom(true);
     try {
-      const result = await ping({ rokneId, data: { eventType, message, bystanderPhone: undefined } });
-      setStatusSent(result.message);
-      setTimeout(() => setStatusSent(null), 4000);
+      await handlePing('message', text);
+      setCustomMsg('');
+      showToast('Message delivered to vehicle owner.');
     } catch {
-      setStatusSent('Failed to send. Please try again.');
-      setTimeout(() => setStatusSent(null), 3000);
+      showToast('Failed to send. Please try again.');
+    } finally {
+      setSendingCustom(false);
     }
   };
 
@@ -108,229 +147,295 @@ export function BystanderPortal() {
       });
       setView('emergency');
     } catch {
-      setStatusSent('Emergency alert failed. Please call 112/911 directly.');
-      setTimeout(() => setStatusSent(null), 5000);
+      showToast('Emergency alert failed. Please call 112 / 911 directly.');
     }
   };
 
+  /* ── Loading ── */
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#020617' }}>
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
-          className="w-10 h-10 rounded-full border-2 border-t-transparent"
-          style={{ borderColor: 'rgba(192,192,192,0.4)', borderTopColor: 'transparent' }}
-        />
+      <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Loader2 size={28} color="#4F46E5" className="animate-spin" />
       </div>
     );
   }
 
+  /* ── Not found ── */
   if (isError || !info) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center" style={{ background: '#020617' }}>
-        <AlertTriangle className="w-10 h-10 text-orange-400 mb-4" />
-        <h1 className="text-lg font-black text-[#F8FAFC] mb-2 tracking-[0.1em] uppercase" style={HEADING}>Vehicle Not Found</h1>
-        <p className="text-[#C0C0C0]/50 text-sm" style={BODY}>This ROKNE tag is invalid or has been deactivated.</p>
+      <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 24px', textAlign: 'center' }}>
+        <AlertTriangle size={36} color="#F59E0B" style={{ marginBottom: 16 }} />
+        <h1 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 20, color: '#0F172A', marginBottom: 8 }}>
+          Tag Not Found
+        </h1>
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: '#64748B' }}>
+          This ROKNE tag is invalid or has been deactivated.
+        </p>
       </div>
     );
   }
 
+  const vehicleLabel = [info.color, info.year, info.make, info.model].filter(Boolean).join(' ');
+
+  /* ── Toast ── */
+  const Toast = (
+    <AnimatePresence>
+      {toastMsg && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
+          style={{
+            position: 'fixed', top: 16, left: 16, right: 16, zIndex: 200,
+            background: '#0F172A', color: '#F8FAFC', borderRadius: 14,
+            padding: '12px 18px', textAlign: 'center',
+            fontFamily: 'Inter, sans-serif', fontSize: 13, fontWeight: 500,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+          }}
+        >
+          {toastMsg}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: '#020617' }}>
+    <div style={{ minHeight: '100vh', background: '#F8FAFC' }}>
+      {Toast}
 
-      {/* Toast */}
-      <AnimatePresence>
-        {statusSent && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-            className="fixed top-4 left-4 right-4 z-50 px-4 py-3 rounded-xl text-xs font-semibold text-[#F8FAFC] text-center tracking-wider"
-            style={{ background: 'rgba(192,192,192,0.08)', border: '0.5px solid rgba(192,192,192,0.2)', backdropFilter: 'blur(20px)' }}
-          >
-            {statusSent}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px 100px' }}>
 
-      <div className="max-w-md mx-auto px-4 py-8 relative z-10">
-
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-5">
-            <ShieldCheck className="w-4 h-4 text-[#C0C0C0]/50" />
-            <span className="text-[10px] font-black text-[#C0C0C0]/40 tracking-[0.25em] uppercase" style={HEADING}>
-              ROKNE Secure Vehicle Connection
+        {/* ── Header ── */}
+        <div style={{ paddingTop: 24, paddingBottom: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 22, color: '#0F172A', letterSpacing: '0.08em' }}>
+            ROKNE
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Lock size={11} color="#059669" />
+            <span style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 11, color: '#059669', letterSpacing: '0.04em' }}>
+              Secure Connection
             </span>
           </div>
-
-          <GlassPanel>
-            <div className="flex items-start gap-4">
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ background: 'rgba(192,192,192,0.06)', border: '0.5px solid rgba(192,192,192,0.15)' }}>
-                <Car className="w-6 h-6 text-[#C0C0C0]" />
-              </div>
-              <div>
-                <div className="text-[10px] font-bold text-[#C0C0C0]/40 uppercase tracking-widest mb-0.5" style={HEADING}>Plate Number</div>
-                <div className="text-2xl font-mono font-black text-[#F8FAFC] tracking-widest">{info.plateNumber}</div>
-                <div className="text-xs text-[#C0C0C0]/50 mt-0.5" style={BODY}>
-                  {info.color} {info.year} {info.make} {info.model}
-                </div>
-              </div>
-            </div>
-          </GlassPanel>
         </div>
 
         <AnimatePresence mode="wait">
+
+          {/* ══════════════════════════════ MAIN VIEW ══════════════════════════════ */}
           {view === 'main' && (
-            <motion.div key="main" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <motion.div key="main" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
 
-              {/* Privacy Bridge Chat */}
-              <GlassPanel className="mb-4" style={{ borderColor: 'rgba(34,211,238,0.15)' }}>
-                <div className="flex items-center gap-2 mb-3">
-                  <MessageSquare className="w-4 h-4 text-[#22D3EE]/60" />
-                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Privacy Bridge</span>
-                  <span className="ml-auto text-[10px] text-[#C0C0C0]/30 uppercase tracking-wider" style={BODY}>Identities hidden</span>
-                </div>
-                <p className="text-xs text-[#C0C0C0]/40 mb-4 leading-relaxed" style={BODY}>
-                  Open a temporary, anonymous chat with the vehicle owner. Auto-closes in 10 minutes.
+              {/* Vehicle card */}
+              <div style={{
+                background: '#FFFFFF', borderRadius: 24,
+                padding: '24px 20px', textAlign: 'center', marginTop: 16,
+                boxShadow: '0 8px 30px rgba(0,0,0,0.04)',
+                border: '1px solid #E2E8F0',
+              }}>
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 13, color: '#94A3B8', marginBottom: 8 }}>
+                  You are contacting the owner of:
                 </p>
-
-                {/* Preset quick actions */}
-                <div className="grid grid-cols-3 gap-2 mb-3">
-                  {[
-                    { id: 'blocked_exit' as PingEventType, icon: DoorOpen, label: 'Blocking Me', color: 'orange' as ActionColor },
-                    { id: 'lights_on' as PingEventType, icon: Lightbulb, label: 'Lights On', color: 'platinum' as ActionColor },
-                    { id: 'window_open' as PingEventType, icon: Wind, label: 'Window Open', color: 'green' as ActionColor },
-                  ].map(({ id, icon: Icon, label, color }) => (
-                    <ActionButton key={id} onClick={() => handlePing(id)} color={color} size="sm" disabled={isPinging}>
-                      <div className="flex flex-col items-center gap-1.5">
-                        <Icon className="w-5 h-5" />
-                        <span className="text-[10px] leading-tight text-center">{label}</span>
-                      </div>
-                    </ActionButton>
-                  ))}
-                </div>
-
-                <ActionButton onClick={() => setChatOpen(true)} color="cyan">
-                  <div className="flex items-center justify-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    Open Privacy Chat
-                  </div>
-                </ActionButton>
-              </GlassPanel>
-
-              {/* Emergency Response */}
-              <GlassPanel style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
-                <div className="flex items-center gap-2 mb-3">
-                  <AlertTriangle className="w-4 h-4 text-red-400" />
-                  <span className="text-xs font-black text-red-400 tracking-[0.12em] uppercase" style={HEADING}>Emergency Response</span>
-                </div>
-                <p className="text-xs text-[#C0C0C0]/45 mb-4 leading-relaxed" style={BODY}>
-                  Witnessed an accident? This reveals the owner's Medical ID and alerts all ICE contacts immediately.
+                <p style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 30, color: '#0F172A', letterSpacing: '0.12em', margin: '0 0 8px' }}>
+                  {info.plateNumber}
                 </p>
-                <ActionButton onClick={handleEmergency} color="red" size="lg" disabled={isEmergency}>
-                  <div className="flex items-center justify-center gap-2">
-                    <AlertTriangle className="w-4 h-4" />
-                    {isEmergency ? 'Alerting ICE Contacts…' : 'Emergency Scan — Accident Witnessed'}
-                  </div>
-                </ActionButton>
-              </GlassPanel>
+                {vehicleLabel && (
+                  <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: 15, color: '#475569', margin: 0 }}>
+                    {vehicleLabel}
+                  </p>
+                )}
+              </div>
+
+              {/* Quick actions */}
+              <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 17, color: '#0F172A', marginTop: 28, marginBottom: 12, marginLeft: 2 }}>
+                How can we help?
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {QUICK_ACTIONS.map((action) => (
+                  <QuickActionCard
+                    key={action.id}
+                    action={action}
+                    onTap={handlePing}
+                    disabled={isPinging}
+                  />
+                ))}
+              </div>
+
+              {/* Custom message */}
+              <div style={{ display: 'flex', gap: 10, marginTop: 14, alignItems: 'center' }}>
+                <input
+                  ref={inputRef}
+                  value={customMsg}
+                  onChange={(e) => setCustomMsg(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleCustomSend(); }}
+                  placeholder="Or type a custom message…"
+                  style={{
+                    flex: 1, height: 48, borderRadius: 14,
+                    border: '1.5px solid #E2E8F0', background: '#FFFFFF',
+                    padding: '0 16px', fontFamily: 'Inter, sans-serif', fontSize: 14,
+                    color: '#0F172A', outline: 'none',
+                    transition: 'border-color 0.15s',
+                  }}
+                  onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = '#4F46E5'; }}
+                  onBlur={(e) => { (e.target as HTMLInputElement).style.borderColor = '#E2E8F0'; }}
+                />
+                <motion.button
+                  whileTap={{ scale: 0.93 }}
+                  onClick={handleCustomSend}
+                  disabled={!customMsg.trim() || sendingCustom}
+                  style={{
+                    width: 48, height: 48, borderRadius: 14, border: 'none', flexShrink: 0,
+                    background: customMsg.trim() ? '#4F46E5' : '#E2E8F0',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    cursor: customMsg.trim() ? 'pointer' : 'not-allowed',
+                    transition: 'background 0.15s',
+                  }}
+                >
+                  {sendingCustom
+                    ? <Loader2 size={18} color="#FFFFFF" className="animate-spin" />
+                    : <Send size={18} color={customMsg.trim() ? '#FFFFFF' : '#94A3B8'} />}
+                </motion.button>
+              </div>
+
+              {/* Privacy Chat link */}
+              <button
+                onClick={() => setChatOpen(true)}
+                style={{
+                  width: '100%', marginTop: 10, height: 48, borderRadius: 14,
+                  border: '1.5px solid rgba(79,70,229,0.2)', background: 'rgba(79,70,229,0.04)',
+                  color: '#4F46E5', fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 14,
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(79,70,229,0.08)'; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(79,70,229,0.04)'; }}
+              >
+                <MessageSquare size={16} /> Open Anonymous Privacy Chat
+              </button>
+
+              {/* Emergency button */}
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                onClick={handleEmergency}
+                disabled={isEmergency}
+                style={{
+                  width: '100%', marginTop: 24,
+                  border: '2px solid #FECACA', borderRadius: 999,
+                  paddingTop: 14, paddingBottom: 14, background: 'none',
+                  color: '#EF4444', fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 15,
+                  cursor: isEmergency ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  transition: 'background 0.15s, border-color 0.15s',
+                  opacity: isEmergency ? 0.6 : 1,
+                }}
+                onMouseEnter={(e) => { if (!isEmergency) { (e.currentTarget as HTMLButtonElement).style.background = '#FEF2F2'; } }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}
+              >
+                {isEmergency
+                  ? <><Loader2 size={16} className="animate-spin" /> Alerting contacts…</>
+                  : <>🚨 Report Severe Emergency</>}
+              </motion.button>
+
+              {/* Privacy footer */}
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#CBD5E1', textAlign: 'center', marginTop: 32, lineHeight: 1.6 }}>
+                Your phone number is hidden. This is a secure, anonymous ROKNE connection.
+              </p>
             </motion.div>
           )}
 
+          {/* ══════════════════════════════ EMERGENCY VIEW ══════════════════════════════ */}
           {view === 'emergency' && emergencyData && (
-            <motion.div key="emergency" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-              <div className="mb-5 flex items-center gap-3">
+            <motion.div key="emergency" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+
+              {/* Emergency header */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 24, marginBottom: 20 }}>
                 <motion.div
                   animate={{ scale: [1, 1.1, 1] }}
                   transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'rgba(239,68,68,0.15)', border: '0.5px solid rgba(239,68,68,0.35)' }}
+                  style={{ width: 40, height: 40, borderRadius: '50%', background: '#FEF2F2', border: '1.5px solid #FECACA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                 >
-                  <AlertTriangle className="w-4 h-4 text-red-400" />
+                  <AlertTriangle size={18} color="#EF4444" />
                 </motion.div>
                 <div>
-                  <div className="text-red-400 text-[10px] font-black uppercase tracking-[0.2em]" style={HEADING}>Emergency Mode Active</div>
-                  <div className="text-[#F8FAFC] text-sm font-semibold" style={BODY}>{emergencyData.ownerName}'s Medical ID</div>
+                  <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, fontWeight: 700, letterSpacing: '0.18em', color: '#EF4444', textTransform: 'uppercase', marginBottom: 2 }}>
+                    Emergency Mode Active
+                  </div>
+                  <div style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: 16, color: '#0F172A' }}>
+                    {emergencyData.ownerName}'s Medical ID
+                  </div>
                 </div>
               </div>
 
               {emergencyData.simulated && (
-                <div className="mb-3 px-3 py-2 rounded-lg text-[11px] text-[#C0C0C0]/60"
-                  style={{ border: '0.5px solid rgba(192,192,192,0.1)', background: 'rgba(192,192,192,0.04)' }}>
-                  [DEV MODE] ICE contacts alerted (simulated). Check System Logs in Settings.
+                <div style={{ padding: '10px 14px', borderRadius: 12, background: '#FFFBEB', border: '1px solid #FDE68A', fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#92400E', marginBottom: 16 }}>
+                  [DEV MODE] ICE contacts alerted (simulated). Check System Logs in Dashboard.
                 </div>
               )}
 
-              <GlassPanel className="mb-4 space-y-4" style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <Heart className="w-4 h-4 text-red-400" />
-                  <span className="text-xs font-black text-[#F8FAFC] tracking-[0.12em] uppercase" style={HEADING}>Medical Information</span>
+              {/* Medical card */}
+              <div style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: 20, padding: '20px', marginBottom: 14, boxShadow: '0 4px 20px rgba(239,68,68,0.06)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                  <Heart size={16} color="#EF4444" />
+                  <span style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: 14, color: '#0F172A' }}>Medical Information</span>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl text-center"
-                    style={{ background: 'rgba(239,68,68,0.08)', border: '0.5px solid rgba(239,68,68,0.2)' }}>
-                    <div className="text-[10px] text-red-400/50 uppercase tracking-widest mb-1" style={BODY}>Blood Type</div>
-                    <div className="text-2xl font-black text-red-400">{emergencyData.bloodType || 'N/A'}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: emergencyData.criticalInfo ? 10 : 0 }}>
+                  <div style={{ padding: '12px', borderRadius: 12, background: '#FEF2F2', border: '1px solid #FECACA', textAlign: 'center' }}>
+                    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#F87171', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4 }}>Blood Type</div>
+                    <div style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 26, color: '#EF4444' }}>{emergencyData.bloodType || 'N/A'}</div>
                   </div>
-                  <div className="p-3 rounded-xl" style={{ background: 'rgba(0,0,0,0.2)', border: '0.5px solid rgba(255,255,255,0.06)' }}>
-                    <div className="text-[10px] text-[#C0C0C0]/40 uppercase tracking-widest mb-1" style={BODY}>Allergies</div>
-                    <div className="text-xs font-semibold text-[#F8FAFC]" style={BODY}>{emergencyData.allergies || 'None listed'}</div>
+                  <div style={{ padding: '12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4 }}>Allergies</div>
+                    <div style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 13, color: '#0F172A' }}>{emergencyData.allergies || 'None listed'}</div>
                   </div>
                 </div>
                 {emergencyData.criticalInfo && (
-                  <div className="p-3 rounded-xl" style={{ background: 'rgba(0,0,0,0.2)', border: '0.5px solid rgba(255,255,255,0.06)' }}>
-                    <div className="text-[10px] text-[#C0C0C0]/40 uppercase tracking-widest mb-1" style={BODY}>Critical Info</div>
-                    <div className="text-xs text-[#F8FAFC] leading-relaxed" style={BODY}>{emergencyData.criticalInfo}</div>
+                  <div style={{ padding: '12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Critical Info</div>
+                    <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 13, color: '#0F172A', lineHeight: 1.6 }}>{emergencyData.criticalInfo}</div>
                   </div>
                 )}
-              </GlassPanel>
+              </div>
 
-              <GlassPanel className="mb-4">
-                <div className="text-[10px] text-[#C0C0C0]/35 uppercase tracking-widest mb-3" style={BODY}>ICE Contacts (Alerted)</div>
-                <div className="space-y-2">
+              {/* ICE contacts */}
+              <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 20, padding: '20px', marginBottom: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+                <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 14 }}>
+                  ICE Contacts — Alerted
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {emergencyData.iceContacts?.map((c, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-xl"
-                      style={{ background: 'rgba(0,0,0,0.2)', border: '0.5px solid rgba(255,255,255,0.05)' }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 14, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                       <div>
-                        <div className="text-sm font-semibold text-[#F8FAFC]" style={BODY}>{c.name}</div>
-                        <div className="text-xs text-[#C0C0C0]/40" style={BODY}>{c.relation}</div>
+                        <div style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 14, color: '#0F172A' }}>{c.name}</div>
+                        <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: '#94A3B8', marginTop: 2 }}>{c.relation}</div>
                       </div>
                       <a
                         href={`tel:${c.phone}`}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-green-400"
-                        style={{ background: 'rgba(34,197,94,0.08)', border: '0.5px solid rgba(34,197,94,0.2)', fontFamily: 'Montserrat, sans-serif' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', borderRadius: 10, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', color: '#059669', fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: 12, textDecoration: 'none' }}
                       >
-                        <Phone className="w-3 h-3" /> Call
+                        <Phone size={12} /> Call
                       </a>
                     </div>
                   ))}
                 </div>
-              </GlassPanel>
+              </div>
 
-              <ActionButton onClick={() => { window.location.href = 'tel:112'; }} color="red" size="lg">
-                <div className="flex items-center justify-center gap-2">
-                  <Phone className="w-5 h-5" />
-                  Call Emergency Services (112 / 911)
-                </div>
-              </ActionButton>
+              {/* Call emergency services */}
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                onClick={() => { window.location.href = 'tel:112'; }}
+                style={{ width: '100%', padding: '16px', borderRadius: 16, border: 'none', background: '#EF4444', color: '#FFFFFF', fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+              >
+                <Phone size={18} /> Call Emergency Services (112 / 911)
+              </motion.button>
+
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#CBD5E1', textAlign: 'center', marginTop: 24, lineHeight: 1.6 }}>
+                Your phone number is hidden. This is a secure, anonymous ROKNE connection.
+              </p>
             </motion.div>
           )}
         </AnimatePresence>
-
-        <div className="mt-10 text-center text-[10px] text-[#C0C0C0]/20 tracking-[0.25em] uppercase" style={BODY}>
-          ROKNE Secure Vehicle System · Privacy Protected
-        </div>
       </div>
 
       {/* Privacy Chat overlay */}
       <AnimatePresence>
         {chatOpen && (
-          <PrivacyChat
-            rokneId={rokneId}
-            role="bystander"
-            onClose={() => setChatOpen(false)}
-          />
+          <PrivacyChat rokneId={rokneId} role="bystander" onClose={() => setChatOpen(false)} />
         )}
       </AnimatePresence>
     </div>

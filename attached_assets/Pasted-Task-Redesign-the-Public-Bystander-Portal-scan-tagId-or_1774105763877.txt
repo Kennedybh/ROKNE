@@ -1,0 +1,49 @@
+Task: Redesign the Public Bystander Portal (/scan/[tagId] or public tag route)
+
+1. The Layout & Trust Building (Light Theme):
+
+Background: Soft, calming Off-White (bg-slate-50).
+
+Top Header: Center a small, elegant "ROKNE" text logo in deep slate, accompanied by a tiny green lock icon and the text "Secure Connection" (text-emerald-600 text-xs font-medium flex items-center gap-1).
+
+2. The Vehicle Confirmation Card:
+
+Create a prominent, pure white card at the top (bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-3xl p-6 text-center mt-4).
+
+Inside this card, reassure the scanner they have the right car:
+
+Sub-label: "You are contacting the owner of:" (text-slate-500 text-sm mb-1).
+
+License Plate: Massive, highly legible font (e.g., KUWAIT 12345 in text-3xl font-bold text-slate-900 tracking-wider).
+
+Vehicle Details: Below the plate, show the Make, Model, and Color (e.g., "Silver Tesla Model 3" in text-slate-600 font-medium).
+
+3. One-Tap Quick Actions (Frictionless UX):
+
+Below the vehicle card, add a header: "How can we help?" (text-slate-900 font-semibold text-lg ml-2 mb-3 mt-6).
+
+Create a 2x2 grid of quick-action buttons. These should be large, white, rounded-2xl cards that act as buttons (active:scale-95 transition-transform).
+
+Grid Items:
+
+💡 Lights are on (Icon + text, Indigo-100 background on hover).
+
+🚗 Blocking my car
+
+🪟 Window is open
+
+🅿️ Parking issue
+
+When a user taps one of these, it instantly sends the pre-written SMS/Notification to the owner. Show a smooth "Message Sent!" success checkmark inside the button.
+
+4. The Custom Message / Emergency Area:
+
+Below the grid, add a standard text input field: "Or type a custom message..." with a "Send" icon button.
+
+The Critical Emergency Button: At the very bottom of the page, add a distinct, outlined red button: border-2 border-red-200 text-red-500 rounded-full py-3 px-4 font-semibold hover:bg-red-50 flex justify-center items-center gap-2.
+
+Button Text: "🚨 Report Severe Emergency" (e.g., fire, accident).
+
+5. Privacy Guarantee Footer:
+
+At the absolute bottom, add tiny text to reassure the bystander: "Your phone number is hidden. This is a secure, anonymous ROKNE connection." (text-slate-400 text-[10px] text-center mt-8).
