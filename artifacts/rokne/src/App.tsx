@@ -28,10 +28,12 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 /* Pages that are public (no auth redirect) */
 const PUBLIC_PATHS = ["/register", "/privacy", "/terms"];
 
-function ProtectedRouter() {
-  const { userId } = useAuth();
+/* Inner shell — rendered inside WouterRouter so useLocation is correct */
+function AppShell() {
+  const { userId, crashSecret } = useAuth();
   const [location, setLocation] = useLocation();
 
+  /* Guard: redirect unauthenticated users, bounce logged-in users off /register */
   useEffect(() => {
     const isPublic =
       PUBLIC_PATHS.includes(location) || location.startsWith("/v/");
@@ -42,44 +44,36 @@ function ProtectedRouter() {
     }
   }, [userId, location, setLocation]);
 
-  return (
-    <Switch>
-      <Route path="/register" component={Register} />
-      <Route path="/register-vehicle" component={RegisterVehicle} />
-      <Route path="/emergency-contacts" component={EmergencyContacts} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/v/:rokneId" component={BystanderPortal} />
-      <Route path="/privacy" component={Privacy} />
-      <Route path="/terms" component={Terms} />
-      <Route path="/" component={Dashboard} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
+  /* Kinetic Guardian — active whenever a user is logged in */
+  const { triggered, lastKnownPosition, resetTrigger, triggerManually } =
+    useKineticGuardian(!!userId);
 
-function AppInner() {
-  const { userId, crashSecret } = useAuth();
-  const [location] = useLocation();
-
-  /* Guardian activates whenever the user is logged in. crashSecret is always
-     present after normal login/register; the CrashOverlay handles the rare
-     case where it is missing with a clear user-facing error. */
-  const guardianActive = !!userId;
-  const { triggered, lastKnownPosition, resetTrigger, triggerManually } = useKineticGuardian(guardianActive);
-
-  /* Show BottomNav on all authenticated, non-bystander pages */
+  /* Show BottomNav on all authenticated, non-public pages */
   const showNav =
-    !!userId && !location.startsWith("/v/") && location !== "/register";
+    !!userId &&
+    !location.startsWith("/v/") &&
+    location !== "/register" &&
+    !PUBLIC_PATHS.includes(location);
 
   return (
     <>
-      <WouterRouter base={BASE}>
-        <ProtectedRouter />
-        {showNav && (
-          <BottomNav onSOSPress={triggerManually} />
-        )}
-      </WouterRouter>
-      <Toaster />
+      {/* Page routes */}
+      <Switch>
+        <Route path="/register" component={Register} />
+        <Route path="/register-vehicle" component={RegisterVehicle} />
+        <Route path="/emergency-contacts" component={EmergencyContacts} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/v/:rokneId" component={BystanderPortal} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/" component={Dashboard} />
+        <Route component={NotFound} />
+      </Switch>
+
+      {/* Bottom navigation — globally mounted, only visible when authenticated */}
+      {showNav && <BottomNav onSOSPress={triggerManually} />}
+
+      {/* CrashOverlay — globally mounted outside the Switch so it persists across routes */}
       <CrashOverlay
         triggered={triggered}
         userId={userId}
@@ -96,7 +90,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
-          <AppInner />
+          <WouterRouter base={BASE}>
+            <AppShell />
+          </WouterRouter>
+          <Toaster />
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
