@@ -631,7 +631,7 @@ export function Settings() {
               icon={Users}
               label="Emergency Contacts"
               sub="Manage your ICE contacts"
-              onClick={() => navigate('/emergency-contacts')}
+              onClick={() => navigate('/settings/contacts')}
             />
             <RowItem
               icon={ChevronRight as React.ElementType}

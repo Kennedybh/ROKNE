@@ -13,6 +13,7 @@ import { Terms } from "@/pages/Terms";
 import { RegisterVehicle } from "@/pages/RegisterVehicle";
 import { RegisterMedical } from "@/pages/RegisterMedical";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
+import { ContactsSettings } from "@/pages/ContactsSettings";
 import { Invite } from "@/pages/Invite";
 import { Vehicles } from "@/pages/Vehicles";
 import { OrderTag } from "@/pages/OrderTag";
@@ -122,6 +123,7 @@ function AppShell() {
         <Route path="/vehicles" component={Vehicles} />
         <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />
+        <Route path="/settings/contacts" component={ContactsSettings} />
         <Route path="/settings/order-tag" component={OrderTag} />
         <Route path="/admin" component={Admin} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
