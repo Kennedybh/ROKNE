@@ -20,7 +20,7 @@ const TABS: NavTab[] = [
   { label: 'Garage',        icon: Car,         path: '/vehicles' },
   { label: 'Scan',          icon: ScanLine,    path: '/scan',  isScan: true },
   { label: 'SOS',           icon: ShieldAlert, path: '/sos',   isSOS: true },
-  { label: 'Identity Core', icon: CircleUser,  path: '/settings' },
+  { label: 'Profile',       icon: CircleUser,  path: '/profile' },
 ];
 
 interface BottomNavProps {

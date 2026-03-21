@@ -1,0 +1,63 @@
+Task: Build the User Profile & Account Settings Screen
+
+1. Page Layout & Header:
+
+Create a new route: /profile (or update the existing Identity Core page).
+
+Background: Soft Off-White (bg-slate-50).
+
+The Hero Section (Top):
+
+Center a large, elegant circular Avatar (w-24 h-24). If there is no photo, use the user's initials inside a soft Indigo gradient circle (bg-gradient-to-br from-indigo-500 to-indigo-600 text-white font-bold text-2xl).
+
+Below the avatar, display the User's Full Name (Deep Slate #0F172A, 24px, Bold) and their registered Email (Gray #64748B, 14px).
+
+2. Account Information Card:
+
+Create a clean white card (bg-white shadow-sm rounded-2xl p-5 mb-4).
+
+Header: "Personal Details"
+
+Inputs: Include editable fields for Full Name, Phone Number, and Email Address. Use our standard large (48px tall) inputs with soft gray borders.
+
+Action: A primary Indigo button aligned to the right: "Save Changes".
+
+3. Subscription & Billing Card (The Upsell Hub):
+
+Create a second white card below the first.
+
+Header: "Subscription Plan"
+
+Current Plan UI: Display a sleek banner inside this card showing their active status.
+
+Example: A soft green background (bg-emerald-50) with an icon, saying "ROKNE Guardian - Active" (Emerald text).
+
+Show "Next billing date: [Date]" in small gray text.
+
+Action Buttons: Add two ghost/outline buttons side-by-side: "Manage Billing" and "Upgrade Plan" (text-indigo-600 border border-indigo-200 hover:bg-indigo-50).
+
+4. Security Card:
+
+Create a third white card.
+
+Header: "Security & Access"
+
+Add toggle switches for:
+
+Biometric Login (FaceID/Fingerprint).
+
+Two-Factor Authentication (SMS).
+
+Add a button link: "Change Passcode".
+
+5. The Danger Zone:
+
+At the very bottom of the page, outside the white cards, provide two minimalist, text-only buttons:
+
+"Sign Out" (Gray text, text-slate-500 hover:text-slate-700).
+
+"Delete Account" (Soft Red text, text-red-400 hover:text-red-600, smaller font size). Ensure this has a strict window.confirm safeguard if clicked.
+
+6. Styling Constraints:
+
+Keep all padding and margins consistent. Use lucide-react icons next to the section headers (e.g., User for Personal, CreditCard for Billing, Shield for Security) to make it highly scannable.

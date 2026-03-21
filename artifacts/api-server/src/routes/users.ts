@@ -121,6 +121,27 @@ router.patch("/:userId", async (req, res) => {
   res.json({ id: updated.id, name: updated.name });
 });
 
+/* ── DELETE /:userId — account deletion ────────────────────────────── */
+router.delete("/:userId", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) {
+    res.status(400).json({ error: "invalid_request" });
+    return;
+  }
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(userId)) {
+    res.status(400).json({ error: "invalid_request" });
+    return;
+  }
+  /* Cascade-delete related records, then the user */
+  await db.delete(emergencyContactsTable).where(eq(emergencyContactsTable.userId, userId));
+  await db.delete(vehiclesTable).where(eq(vehiclesTable.userId, userId));
+  await db.delete(medicalIdTable).where(eq(medicalIdTable.userId, userId));
+  await db.delete(permissionsTable).where(eq(permissionsTable.userId, userId));
+  await db.delete(usersTable).where(eq(usersTable.id, userId));
+  res.json({ success: true });
+});
+
 /* ── POST /:userId/welcome ─────────────────────────────────────────── */
 router.post("/:userId/welcome", async (req, res) => {
   const userId = req.params["userId"];
