@@ -19,6 +19,7 @@
     "drizzle-orm": "catalog:",
     "express": "^5",
     "nodemailer": "^8.0.3",
+    "openid-client": "^6.8.2",
     "pino": "^9",
     "pino-http": "^10",
     "twilio": "^5.13.0"

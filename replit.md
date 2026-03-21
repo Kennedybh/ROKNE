@@ -11,6 +11,7 @@ pnpm workspace monorepo using TypeScript. ROKNE — Vehicle Privacy & Active Saf
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
+- **Auth**: Replit Auth (OpenID Connect + PKCE, `openid-client` v6, cookie-based sessions)
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
@@ -21,12 +22,20 @@ pnpm workspace monorepo using TypeScript. ROKNE — Vehicle Privacy & Active Saf
 
 ## ROKNE Features
 
-### Registration Flow (5 steps)
-1. **Identity Core** — User Profile: Name, Encrypted Phone (E.164 via country picker), Email
-2. **ICE Network** — 3 Emergency Contacts with country code phone pickers
-3. **Vehicle Node** — Plate Number, Make, Model, Color, Year; auto-generates ROKNE-ID (UUID)
-4. **Medical ID** — Blood Type, Allergies, Critical Info (encrypted at rest via base64 + DB)
-5. **Sensor Modules** — Permissions: Location (Always), Motion/Accelerometer, Notifications, Microphone
+### Authentication (Replit Auth)
+- OIDC + PKCE flow via `openid-client` v6 (`client.discovery()`, not class-based)
+- Sessions stored in PostgreSQL `sessions` table (cookie `sid`)
+- `GET /api/auth/user` returns ROKNE user with `crashSecret` (used by crash dispatch)
+- `GET /api/login?returnTo=/` → redirects to Replit OIDC → `/api/callback` → session cookie
+- `GET /api/logout` → clears session → Replit OIDC end-session
+- Users auto-created on first login via `upsertUser` (conflict on `replit_id`)
+- Frontend: `auth-context.tsx` fetches `/api/auth/user` on mount; `login()`/`logout()` are page redirects
+
+### Onboarding Flow (after first login)
+1. **ICE Network** — 3 Emergency Contacts with country code phone pickers
+2. **Vehicle Node** — Plate Number, Make, Model, Color, Year; auto-generates ROKNE-ID (UUID)
+3. **Medical ID** — Blood Type, Allergies, Critical Info (encrypted at rest via base64 + DB)
+4. **Sensor Modules** — Permissions: Location (Always), Motion/Accelerometer, Notifications, Microphone
 
 ### Dashboard
 - Shield system status with pulse animation
@@ -85,7 +94,8 @@ lib/
 ```
 
 ## Database Tables
-- `users` — id, name, email, phone_encrypted (base64)
+- `sessions` — sid (PK), sess (jsonb), expire — Replit Auth sessions
+- `users` — id (UUID PK), replit_id (varchar unique), name, email, phone_encrypted (base64), first_name, last_name, profile_image_url, crash_secret (UUID), created_at, updated_at
 - `emergency_contacts` — id, user_id, name, relation, phone, order
 - `vehicles` — id, user_id, rokne_id (UUID), plate_number, make, model, color, year
 - `medical_id` — id, user_id, blood_type, allergies, critical_info_encrypted

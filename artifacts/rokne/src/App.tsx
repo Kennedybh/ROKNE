@@ -25,41 +25,75 @@ const queryClient = new QueryClient({
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-/* Pages that are public (no auth redirect) */
 const PUBLIC_PATHS = ["/register", "/privacy", "/terms"];
 
-/* Inner shell — rendered inside WouterRouter so useLocation is correct */
+function LoadingScreen() {
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "#020617",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexDirection: "column",
+        gap: 16,
+      }}
+    >
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          border: "1.5px solid rgba(34,211,238,0.3)",
+          borderTopColor: "#22D3EE",
+          animation: "spin 0.9s linear infinite",
+        }}
+      />
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <p
+        style={{
+          fontFamily: "Inter, sans-serif",
+          fontSize: 12,
+          letterSpacing: "0.14em",
+          color: "rgba(148,163,184,0.5)",
+          textTransform: "uppercase",
+        }}
+      >
+        Loading
+      </p>
+    </div>
+  );
+}
+
 function AppShell() {
-  const { userId, crashSecret } = useAuth();
+  const { userId, crashSecret, isLoading, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
 
-  /* Guard: redirect unauthenticated users, bounce logged-in users off /register */
   useEffect(() => {
+    if (isLoading) return;
     const isPublic =
       PUBLIC_PATHS.includes(location) || location.startsWith("/v/");
-    if (!userId && !isPublic) {
+    if (!isAuthenticated && !isPublic) {
       setLocation("/register");
-    } else if (userId && location === "/register") {
+    } else if (isAuthenticated && location === "/register") {
       setLocation("/");
     }
-  }, [userId, location, setLocation]);
+  }, [isAuthenticated, isLoading, location, setLocation]);
 
-  /* Kinetic Guardian — active only when BOTH userId and crashSecret are present
-     so that crash-alert dispatch is always authorised (no silent 401 risk).
-     In normal flow both are set simultaneously on login/register. */
   const { triggered, lastKnownPosition, resetTrigger, triggerManually } =
     useKineticGuardian(!!userId && !!crashSecret);
 
-  /* Show BottomNav on all authenticated, non-public pages */
   const showNav =
     !!userId &&
     !location.startsWith("/v/") &&
     location !== "/register" &&
     !PUBLIC_PATHS.includes(location);
 
+  if (isLoading) return <LoadingScreen />;
+
   return (
     <>
-      {/* Page routes */}
       <Switch>
         <Route path="/register" component={Register} />
         <Route path="/register-vehicle" component={RegisterVehicle} />
@@ -72,10 +106,8 @@ function AppShell() {
         <Route component={NotFound} />
       </Switch>
 
-      {/* Bottom navigation — globally mounted, only visible when authenticated */}
       {showNav && <BottomNav onSOSPress={triggerManually} />}
 
-      {/* CrashOverlay — globally mounted outside the Switch so it persists across routes */}
       <CrashOverlay
         triggered={triggered}
         userId={userId}

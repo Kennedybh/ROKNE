@@ -18,19 +18,13 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Register a new user
  */
+export const registerUserBodyPasswordMin = 8;
+
 export const RegisterUserBody = zod.object({
   name: zod.string(),
   email: zod.string().email(),
   phone: zod.string(),
-  password: zod.string().min(8),
-});
-
-/**
- * @summary Log in an existing user
- */
-export const LoginUserBody = zod.object({
-  email: zod.string().email(),
-  password: zod.string().min(1),
+  password: zod.string().min(registerUserBodyPasswordMin),
 });
 
 /**
@@ -182,9 +176,22 @@ export const UpsertMedicalIdResponse = zod.object({
 });
 
 /**
+ * Trigger crash alert and fan out SMS + voice call to ICE contacts.
+Requires the X-Crash-Secret header (returned by /register and /login) to
+prevent unauthorized callers from triggering alerts on behalf of a user.
+Missing header → 401. Wrong secret → 403. Rate limited to 5 calls / 5 min.
+
  * @summary Trigger crash alert and notify ICE contacts
- * Requires X-Crash-Secret header (from /register or /login). 401 if absent, 403 if wrong.
  */
+export const TriggerCrashAlertHeader = zod.object({
+  "X-Crash-Secret": zod
+    .string()
+    .uuid()
+    .describe(
+      "User's crash secret returned by \/register and \/login. Stored in the\nclient's auth context; always present in normal authenticated flow.\n",
+    ),
+});
+
 export const TriggerCrashAlertBody = zod.object({
   userId: zod.string(),
   lat: zod.number().optional(),
@@ -200,10 +207,6 @@ export const TriggerCrashAlertResponse = zod.object({
     .boolean()
     .optional()
     .describe("True if in development mode (no real SMS sent)"),
-  secretVerified: zod
-    .boolean()
-    .optional()
-    .describe("True if X-Crash-Secret header was present and matched the stored secret"),
   logs: zod
     .array(
       zod.object({
@@ -315,6 +318,92 @@ export const BystanderEmergencyResponse = zod.object({
   ),
   simulated: zod.boolean().optional(),
   message: zod.string(),
+});
+
+/**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentAuthUserHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const GetCurrentAuthUserResponse = zod.object({
+  user: zod.union([
+    zod.object({
+      id: zod.string(),
+      email: zod.string().email().nullable(),
+      firstName: zod.string().nullable(),
+      lastName: zod.string().nullable(),
+      profileImageUrl: zod.string().nullable(),
+      crashSecret: zod.string().nullable(),
+      name: zod.string().nullish(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Start the browser OIDC login flow
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  returnTo: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "Relative path to redirect to after login (must start with `\/`). Defaults to `\/`.",
+    ),
+});
+
+/**
+ * @summary Complete the browser OIDC login flow
+ */
+export const HandleBrowserLoginCallbackQueryParams = zod.object({
+  code: zod.coerce.string().optional(),
+  state: zod.coerce.string().optional(),
+  iss: zod.coerce.string().url().optional(),
+});
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const LogoutBrowserSessionHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+/**
+ * @summary Exchange a mobile OIDC code for a session token
+ */
+
+export const ExchangeMobileAuthorizationCodeBody = zod.object({
+  code: zod.string().min(1),
+  code_verifier: zod.string().min(1),
+  redirect_uri: zod.string().url().min(1),
+  state: zod.string().min(1),
+  nonce: zod.string().min(1).optional(),
+});
+
+export const ExchangeMobileAuthorizationCodeResponse = zod.object({
+  token: zod.string(),
+});
+
+/**
+ * @summary Delete a mobile session token
+ */
+export const LogoutMobileSessionHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const LogoutMobileSessionResponse = zod.object({
+  success: zod.boolean(),
 });
 
 /**

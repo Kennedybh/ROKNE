@@ -1,20 +1,25 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const usersTable = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  phoneEncrypted: text("phone_encrypted").notNull(),
-  passwordHash: text("password_hash"),
+  replitId: varchar("replit_id").unique(),
+  name: text("name"),
+  email: text("email").unique(),
+  phoneEncrypted: text("phone_encrypted"),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
   crashSecret: uuid("crash_secret").notNull().defaultRandom(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
   crashSecret: true,
 });
 
