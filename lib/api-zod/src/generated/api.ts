@@ -173,6 +173,22 @@ export const UpsertMedicalIdResponse = zod.object({
 });
 
 /**
+ * @summary Trigger crash alert and notify ICE contacts
+ */
+export const TriggerCrashAlertBody = zod.object({
+  userId: zod.string(),
+  lat: zod.number().optional(),
+  lon: zod.number().optional(),
+});
+
+export const TriggerCrashAlertResponse = zod.object({
+  success: zod.boolean(),
+  smsSent: zod.number().describe("Number of SMS messages sent"),
+  callInitiated: zod.boolean(),
+  message: zod.string(),
+});
+
+/**
  * @summary Get permission statuses for a user
  */
 export const GetPermissionsParams = zod.object({

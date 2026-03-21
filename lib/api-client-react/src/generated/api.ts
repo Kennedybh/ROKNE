@@ -17,6 +17,8 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CrashAlertRequest,
+  CrashAlertResponse,
   EmergencyContact,
   ErrorResponse,
   HealthStatus,
@@ -814,6 +816,92 @@ export const useUpsertMedicalId = <
   TContext
 > => {
   return useMutation(getUpsertMedicalIdMutationOptions(options));
+};
+
+/**
+ * @summary Trigger crash alert and notify ICE contacts
+ */
+export const getTriggerCrashAlertUrl = () => {
+  return `/api/crash-alert`;
+};
+
+export const triggerCrashAlert = async (
+  crashAlertRequest: CrashAlertRequest,
+  options?: RequestInit,
+): Promise<CrashAlertResponse> => {
+  return customFetch<CrashAlertResponse>(getTriggerCrashAlertUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(crashAlertRequest),
+  });
+};
+
+export const getTriggerCrashAlertMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof triggerCrashAlert>>,
+    TError,
+    { data: BodyType<CrashAlertRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof triggerCrashAlert>>,
+  TError,
+  { data: BodyType<CrashAlertRequest> },
+  TContext
+> => {
+  const mutationKey = ["triggerCrashAlert"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof triggerCrashAlert>>,
+    { data: BodyType<CrashAlertRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return triggerCrashAlert(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TriggerCrashAlertMutationResult = NonNullable<
+  Awaited<ReturnType<typeof triggerCrashAlert>>
+>;
+export type TriggerCrashAlertMutationBody = BodyType<CrashAlertRequest>;
+export type TriggerCrashAlertMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Trigger crash alert and notify ICE contacts
+ */
+export const useTriggerCrashAlert = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof triggerCrashAlert>>,
+    TError,
+    { data: BodyType<CrashAlertRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof triggerCrashAlert>>,
+  TError,
+  { data: BodyType<CrashAlertRequest> },
+  TContext
+> => {
+  return useMutation(getTriggerCrashAlertMutationOptions(options));
 };
 
 /**

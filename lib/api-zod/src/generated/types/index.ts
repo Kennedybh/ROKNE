@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./crashAlertRequest";
+export * from "./crashAlertResponse";
 export * from "./emergencyContact";
 export * from "./emergencyContactInput";
 export * from "./errorResponse";

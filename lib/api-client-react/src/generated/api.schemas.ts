@@ -86,6 +86,20 @@ export interface MedicalId {
   updatedAt: string;
 }
 
+export interface CrashAlertRequest {
+  userId: string;
+  lat?: number;
+  lon?: number;
+}
+
+export interface CrashAlertResponse {
+  success: boolean;
+  /** Number of SMS messages sent */
+  smsSent: number;
+  callInitiated: boolean;
+  message: string;
+}
+
 export type PermissionStatus =
   (typeof PermissionStatus)[keyof typeof PermissionStatus];
 

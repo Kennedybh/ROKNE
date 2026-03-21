@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/store/auth-context";
 import { Register } from "@/pages/Register";
 import { Dashboard } from "@/pages/Dashboard";
+import { CrashOverlay } from "@/components/CrashOverlay";
+import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
@@ -38,15 +40,32 @@ function ProtectedRouter() {
   );
 }
 
+function AppInner() {
+  const { userId } = useAuth();
+  const { triggered, lastKnownPosition, resetTrigger } = useKineticGuardian(!!userId);
+
+  return (
+    <>
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+        <ProtectedRouter />
+      </WouterRouter>
+      <Toaster />
+      <CrashOverlay
+        triggered={triggered}
+        userId={userId}
+        lastKnownPosition={lastKnownPosition}
+        onDismiss={resetTrigger}
+      />
+    </>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <ProtectedRouter />
-          </WouterRouter>
-          <Toaster />
+          <AppInner />
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

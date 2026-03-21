@@ -19,6 +19,8 @@ tags:
     description: Medical ID management
   - name: permissions
     description: Permissions status
+  - name: crash
+    description: Crash detection and emergency alert
 paths:
   /healthz:
     get:
@@ -223,6 +225,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MedicalId"
+
+  /crash-alert:
+    post:
+      operationId: triggerCrashAlert
+      tags: [crash]
+      summary: Trigger crash alert and notify ICE contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrashAlertRequest"
+      responses:
+        "200":
+          description: Alert triggered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrashAlertResponse"
+        "503":
+          description: SMS/call service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /users/{userId}/permissions:
     get:
@@ -450,6 +477,38 @@ components:
         - userId
         - criticalInfo
         - updatedAt
+
+    CrashAlertRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+      required:
+        - userId
+
+    CrashAlertResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        smsSent:
+          type: integer
+          description: Number of SMS messages sent
+        callInitiated:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+        - smsSent
+        - callInitiated
+        - message
 
     PermissionStatus:
       type: string
