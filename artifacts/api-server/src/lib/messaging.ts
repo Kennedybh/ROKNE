@@ -3,7 +3,7 @@ import { systemLogsTable } from "@workspace/db/schema";
 import type { Logger } from "pino";
 
 export interface SimulatedMessage {
-  type: "sms" | "call";
+  type: "sms" | "call" | "email";
   to: string;
   message: string;
   meta?: Record<string, unknown>;
@@ -14,6 +14,13 @@ export const hasTwilioCreds = (): boolean =>
     process.env["TWILIO_ACCOUNT_SID"] &&
     process.env["TWILIO_AUTH_TOKEN"] &&
     process.env["TWILIO_FROM_NUMBER"]
+  );
+
+export const hasSmtpCreds = (): boolean =>
+  !!(
+    process.env["SMTP_HOST"] &&
+    process.env["SMTP_USER"] &&
+    process.env["SMTP_PASS"]
   );
 
 export const isDevModeActive = (): boolean =>
@@ -100,6 +107,58 @@ export async function initiateCall(
       to,
       message: `Outbound responsiveness call to ${to}`,
       meta,
+    };
+    await logSimulated(msg, log);
+    return { ok: true, simulated: true, log: msg };
+  }
+
+  return { ok: false, simulated: false };
+}
+
+export interface EmailOptions {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  meta?: Record<string, unknown>;
+}
+
+export async function sendEmail(
+  opts: EmailOptions,
+  log: Logger
+): Promise<{ ok: boolean; simulated: boolean; log?: SimulatedMessage }> {
+  if (hasSmtpCreds()) {
+    try {
+      const nodemailer = (await import("nodemailer")).default;
+      const transporter = nodemailer.createTransport({
+        host: process.env["SMTP_HOST"]!,
+        port: parseInt(process.env["SMTP_PORT"] ?? "587", 10),
+        secure: process.env["SMTP_SECURE"] === "true",
+        auth: {
+          user: process.env["SMTP_USER"]!,
+          pass: process.env["SMTP_PASS"]!,
+        },
+      });
+      await transporter.sendMail({
+        from: process.env["SMTP_FROM"] ?? `ROKNE <noreply@rokne.com>`,
+        to: opts.to,
+        subject: opts.subject,
+        html: opts.html,
+        text: opts.text ?? opts.subject,
+      });
+      return { ok: true, simulated: false };
+    } catch (err) {
+      log.error({ err, to: opts.to }, "SMTP email send failed");
+      return { ok: false, simulated: false };
+    }
+  }
+
+  if (isDevModeActive()) {
+    const msg: SimulatedMessage = {
+      type: "email",
+      to: opts.to,
+      message: `[${opts.subject}] ${opts.text ?? opts.html.replace(/<[^>]+>/g, " ").trim().slice(0, 200)}`,
+      meta: opts.meta,
     };
     await logSimulated(msg, log);
     return { ok: true, simulated: true, log: msg };

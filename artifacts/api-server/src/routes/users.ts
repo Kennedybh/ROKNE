@@ -28,6 +28,7 @@ import {
 import { eq, desc, sql } from "drizzle-orm";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
+import { sendSms, sendEmail, isDevModeActive, hasTwilioCreds } from "../lib/messaging";
 
 const scryptAsync = promisify(scrypt);
 
@@ -104,6 +105,150 @@ router.post("/register", async (req, res) => {
     crashSecret: user.crashSecret,
     createdAt: user.createdAt.toISOString(),
   });
+
+  /* ── Post-registration welcome messages (non-blocking) ─────────── */
+  const canSend = hasTwilioCreds() || isDevModeActive();
+  const domain = process.env["REPLIT_DEV_DOMAIN"]
+    ? `https://${process.env["REPLIT_DEV_DOMAIN"]}`
+    : "https://rokne.com";
+  const dashboardUrl = `${domain}/`;
+  const firstName = name.split(" ")[0] ?? name;
+
+  if (canSend) {
+    const smsBody =
+      `ROKNE: Your Identity Core is now active. 🛡️\n\n` +
+      `Your vehicle privacy and Kinetic Guardian modules are ready for setup. ` +
+      `Tap here to register your first vehicle and generate your Secure QR Tag: ${dashboardUrl}\n\n` +
+      `Welcome to the future of automotive safety.`;
+
+    sendSms(phone, smsBody, { userId: user.id, event: "welcome" }, req.log).catch(
+      (err) => req.log.error({ err }, "Welcome SMS failed")
+    );
+  }
+
+  const emailHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Welcome to ROKNE</title>
+</head>
+<body style="margin:0;padding:0;background:#020617;font-family:'Inter',Arial,sans-serif;color:#94A3B8;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#020617;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+        <!-- Header -->
+        <tr><td style="padding:0 0 32px;text-align:center;">
+          <p style="font-family:'Montserrat',Arial,sans-serif;font-weight:800;font-size:28px;letter-spacing:0.14em;color:#E2E8F0;margin:0;">ROKNE</p>
+          <p style="font-size:11px;letter-spacing:0.2em;color:#475569;margin:6px 0 0;text-transform:uppercase;">Vehicle Privacy &amp; Kinetic Safety</p>
+        </td></tr>
+
+        <!-- Body card -->
+        <tr><td style="background:rgba(15,23,42,0.9);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:40px 36px;">
+
+          <p style="font-size:16px;color:#E2E8F0;margin:0 0 8px;">Hello ${firstName},</p>
+          <p style="font-size:15px;color:#94A3B8;margin:0 0 28px;line-height:1.7;">
+            Welcome to ROKNE. You have successfully joined a global network dedicated to Vehicle Privacy and Kinetic Safety.
+          </p>
+          <p style="font-size:15px;color:#94A3B8;margin:0 0 28px;line-height:1.7;">
+            Your account is now the central hub for your vehicle's digital defense. Here is what you can do right now:
+          </p>
+
+          <!-- Step 1 -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+            <tr>
+              <td width="44" valign="top" style="padding-top:2px;">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.2);text-align:center;line-height:36px;">
+                  <span style="font-size:16px;">🚗</span>
+                </div>
+              </td>
+              <td style="padding-left:14px;">
+                <p style="font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:14px;color:#E2E8F0;margin:0 0 4px;">Activate Your Privacy Shield</p>
+                <p style="font-size:13px;color:#64748B;margin:0;line-height:1.6;">Register your vehicle's make and plate number to generate your unique ROKNE QR Tag. This allows bystanders to contact you without ever seeing your real phone number.</p>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Step 2 -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+            <tr>
+              <td width="44" valign="top" style="padding-top:2px;">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.2);text-align:center;line-height:36px;">
+                  <span style="font-size:16px;">⚡</span>
+                </div>
+              </td>
+              <td style="padding-left:14px;">
+                <p style="font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:14px;color:#E2E8F0;margin:0 0 4px;">Enable Kinetic Guardian</p>
+                <p style="font-size:13px;color:#64748B;margin:0;line-height:1.6;">Add your Emergency Contacts (ICE) and grant sensor permissions. Our advanced algorithms will now monitor for high-G impacts to keep you protected on the road.</p>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Step 3 -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:36px;">
+            <tr>
+              <td width="44" valign="top" style="padding-top:2px;">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.2);text-align:center;line-height:36px;">
+                  <span style="font-size:16px;">📡</span>
+                </div>
+              </td>
+              <td style="padding-left:14px;">
+                <p style="font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:14px;color:#E2E8F0;margin:0 0 4px;">Access the Concierge</p>
+                <p style="font-size:13px;color:#64748B;margin:0;line-height:1.6;">Your "Zero-App" portal is ready. Anyone who scans your vehicle tag will be greeted by your professional ROKNE interface.</p>
+              </td>
+            </tr>
+          </table>
+
+          <!-- CTA button -->
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+            <tr><td align="center">
+              <a href="${dashboardUrl}" style="display:inline-block;background:#22D3EE;color:#020617;font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;padding:16px 48px;border-radius:10px;">
+                ENTER YOUR DASHBOARD
+              </a>
+            </td></tr>
+          </table>
+
+          <!-- Security note -->
+          <p style="font-size:12px;color:#334155;line-height:1.7;border-top:1px solid rgba(255,255,255,0.06);padding-top:24px;margin:0;">
+            <strong style="color:#475569;">Security Note:</strong> ROKNE will never ask for your password via email. Keep your login credentials secure to protect your vehicle data.
+          </p>
+
+        </td></tr>
+
+        <!-- Footer -->
+        <tr><td style="padding:28px 0 0;text-align:center;">
+          <p style="font-size:12px;color:#334155;margin:0;">Stay Safe. Stay Private.</p>
+          <p style="font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:12px;letter-spacing:0.14em;color:#475569;margin:6px 0 0;">The ROKNE Team</p>
+        </td></tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const emailText =
+    `Hello ${firstName},\n\n` +
+    `Welcome to ROKNE. You have successfully joined a global network dedicated to Vehicle Privacy and Kinetic Safety.\n\n` +
+    `Your account is now the central hub for your vehicle's digital defense. Here is what you can do right now:\n\n` +
+    `1. Activate Your Privacy Shield — Register your vehicle to generate your ROKNE QR Tag.\n` +
+    `2. Enable Kinetic Guardian — Add Emergency Contacts and grant sensor permissions.\n` +
+    `3. Access the Concierge — Your Zero-App bystander portal is live.\n\n` +
+    `Enter your dashboard: ${dashboardUrl}\n\n` +
+    `Security Note: ROKNE will never ask for your password via email.\n\n` +
+    `Stay Safe. Stay Private.\nThe ROKNE Team`;
+
+  sendEmail(
+    {
+      to: email,
+      subject: "Welcome to ROKNE | Your Identity Core is Active",
+      html: emailHtml,
+      text: emailText,
+      meta: { userId: user.id, event: "welcome" },
+    },
+    req.log
+  ).catch((err) => req.log.error({ err }, "Welcome email failed"));
 });
 
 router.post("/login", async (req, res) => {
