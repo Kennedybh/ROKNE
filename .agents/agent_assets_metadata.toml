@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "TqBvyEe20pM_FeZ_i_GkW"
+uri = "file://attached_assets/generated_images/rokne_qr_decal_product.png"
+type = "image"
+title = "ROKNE QR Tag — Product Shot (Matte Obsidian Decal)"
+
+[[outputs]]
+id = "s4_9Iy-vNeuVKRqrlNyWu"
+uri = "file://attached_assets/generated_images/rokne_qr_decal_on_vehicle.png"
+type = "image"
+title = "ROKNE QR Tag — Applied to Vehicle Window (Demo Shot)"
