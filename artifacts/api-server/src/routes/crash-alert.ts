@@ -3,9 +3,25 @@ import { db } from "@workspace/db";
 import { usersTable, emergencyContactsTable } from "@workspace/db/schema";
 import { TriggerCrashAlertBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
-import { sendSms, initiateCall, isDevMode, hasTwilioCreds } from "../lib/messaging";
+import { sendSms, initiateCall, isDevModeActive, hasTwilioCreds } from "../lib/messaging";
 
 const router: IRouter = Router();
+
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_WINDOW_MS = 5 * 60 * 1000;
+const RATE_MAX = 5;
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(userId);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= RATE_MAX) return false;
+  entry.count++;
+  return true;
+}
 
 function decryptField(value: string): string {
   try {
@@ -24,12 +40,20 @@ router.post("/crash-alert", async (req, res) => {
 
   const { userId, lat, lon } = parsed.data;
 
-  if (!isDevMode() && !hasTwilioCreds()) {
+  if (!checkRateLimit(userId)) {
+    res.status(429).json({
+      error: "rate_limited",
+      message: "Too many crash alerts for this user. Please wait before retrying.",
+    });
+    return;
+  }
+
+  if (!isDevModeActive() && !hasTwilioCreds()) {
     req.log.warn("Twilio credentials not configured and ROKNE_DEV_MODE is not enabled");
     res.status(503).json({
       error: "service_unavailable",
       message:
-        "SMS/call service not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER or enable ROKNE_DEV_MODE=true for simulation.",
+        "SMS/call service not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, or enable ROKNE_DEV_MODE=true for simulation.",
     });
     return;
   }
@@ -48,25 +72,22 @@ router.post("/crash-alert", async (req, res) => {
 
   const userName = user.name;
   const userPhone = decryptField(user.phoneEncrypted);
-
   const locationText =
     lat != null && lon != null
       ? `https://maps.google.com/?q=${lat},${lon}`
       : "Location unavailable";
 
   const smsBody = `ROKNE ALERT: ${userName} has been in a high-impact event. Location: ${locationText}`;
+  const meta = { userId, lat, lon, trigger: "kinetic_guardian" };
 
-  const simulated = isDevMode();
+  const simulated = isDevModeActive();
   const simulatedLogs: { type: string; to: string; message: string }[] = [];
   let smsSent = 0;
   let callInitiated = false;
 
-  const meta = { userId, lat, lon, trigger: "kinetic_guardian" };
-
   const smsResults = await Promise.allSettled(
     contacts.map((c) => sendSms(c.phone, smsBody, meta, req.log))
   );
-
   for (const r of smsResults) {
     if (r.status === "fulfilled" && r.value.ok) {
       smsSent++;

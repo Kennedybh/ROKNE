@@ -9,24 +9,17 @@ export interface SimulatedMessage {
   meta?: Record<string, unknown>;
 }
 
-export interface MessageResult {
-  simulated: boolean;
-  logs: SimulatedMessage[];
-}
-
-export const isDevMode = (): boolean => {
-  return process.env["ROKNE_DEV_MODE"] === "true";
-};
-
-export const hasTwilioCreds = (): boolean => {
-  return !!(
+export const hasTwilioCreds = (): boolean =>
+  !!(
     process.env["TWILIO_ACCOUNT_SID"] &&
     process.env["TWILIO_AUTH_TOKEN"] &&
     process.env["TWILIO_FROM_NUMBER"]
   );
-};
 
-async function logMessage(msg: SimulatedMessage, log: Logger): Promise<void> {
+export const isDevModeActive = (): boolean =>
+  !hasTwilioCreds() && process.env["ROKNE_DEV_MODE"] === "true";
+
+async function logSimulated(msg: SimulatedMessage, log: Logger): Promise<void> {
   try {
     await db.insert(systemLogsTable).values({
       type: msg.type,
@@ -34,7 +27,10 @@ async function logMessage(msg: SimulatedMessage, log: Logger): Promise<void> {
       message: msg.message,
       meta: msg.meta ?? null,
     });
-    log.info({ type: msg.type, to: msg.to }, `[DEV MODE] Simulated ${msg.type}: ${msg.message}`);
+    log.info(
+      { type: msg.type, to: msg.to },
+      `[DEV MODE] Simulated ${msg.type}: ${msg.message}`
+    );
   } catch (err) {
     log.error({ err }, "Failed to write system log");
   }
@@ -46,21 +42,32 @@ export async function sendSms(
   meta: Record<string, unknown>,
   log: Logger
 ): Promise<{ ok: boolean; simulated: boolean; log?: SimulatedMessage }> {
-  if (isDevMode()) {
+  if (hasTwilioCreds()) {
+    const twilio = (await import("twilio")).default;
+    const client = twilio(
+      process.env["TWILIO_ACCOUNT_SID"]!,
+      process.env["TWILIO_AUTH_TOKEN"]!
+    );
+    try {
+      await client.messages.create({
+        body,
+        from: process.env["TWILIO_FROM_NUMBER"]!,
+        to,
+      });
+      return { ok: true, simulated: false };
+    } catch (err) {
+      log.error({ err, to }, "Twilio SMS failed");
+      return { ok: false, simulated: false };
+    }
+  }
+
+  if (isDevModeActive()) {
     const msg: SimulatedMessage = { type: "sms", to, message: body, meta };
-    await logMessage(msg, log);
+    await logSimulated(msg, log);
     return { ok: true, simulated: true, log: msg };
   }
 
-  const twilio = (await import("twilio")).default;
-  const client = twilio(process.env["TWILIO_ACCOUNT_SID"]!, process.env["TWILIO_AUTH_TOKEN"]!);
-  try {
-    await client.messages.create({ body, from: process.env["TWILIO_FROM_NUMBER"]!, to });
-    return { ok: true, simulated: false };
-  } catch (err) {
-    log.error({ err, to }, "Twilio SMS failed");
-    return { ok: false, simulated: false };
-  }
+  return { ok: false, simulated: false };
 }
 
 export async function initiateCall(
@@ -68,23 +75,35 @@ export async function initiateCall(
   meta: Record<string, unknown>,
   log: Logger
 ): Promise<{ ok: boolean; simulated: boolean; log?: SimulatedMessage }> {
-  if (isDevMode()) {
-    const msg: SimulatedMessage = { type: "call", to, message: `Outbound responsiveness call to ${to}`, meta };
-    await logMessage(msg, log);
+  if (hasTwilioCreds()) {
+    const twilio = (await import("twilio")).default;
+    const client = twilio(
+      process.env["TWILIO_ACCOUNT_SID"]!,
+      process.env["TWILIO_AUTH_TOKEN"]!
+    );
+    try {
+      await client.calls.create({
+        url: "http://demo.twilio.com/docs/voice.xml",
+        from: process.env["TWILIO_FROM_NUMBER"]!,
+        to,
+      });
+      return { ok: true, simulated: false };
+    } catch (err) {
+      log.error({ err, to }, "Twilio call failed");
+      return { ok: false, simulated: false };
+    }
+  }
+
+  if (isDevModeActive()) {
+    const msg: SimulatedMessage = {
+      type: "call",
+      to,
+      message: `Outbound responsiveness call to ${to}`,
+      meta,
+    };
+    await logSimulated(msg, log);
     return { ok: true, simulated: true, log: msg };
   }
 
-  const twilio = (await import("twilio")).default;
-  const client = twilio(process.env["TWILIO_ACCOUNT_SID"]!, process.env["TWILIO_AUTH_TOKEN"]!);
-  try {
-    await client.calls.create({
-      url: "http://demo.twilio.com/docs/voice.xml",
-      from: process.env["TWILIO_FROM_NUMBER"]!,
-      to,
-    });
-    return { ok: true, simulated: false };
-  } catch (err) {
-    log.error({ err, to }, "Twilio call failed");
-    return { ok: false, simulated: false };
-  }
+  return { ok: false, simulated: false };
 }

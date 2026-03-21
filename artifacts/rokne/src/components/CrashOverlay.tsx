@@ -32,16 +32,22 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const holdStartRef = useRef<number | null>(null);
   const hasSentAlert = useRef(false);
+  const positionRef = useRef(lastKnownPosition);
+  const userIdRef = useRef(userId);
+
+  useEffect(() => { positionRef.current = lastKnownPosition; }, [lastKnownPosition]);
+  useEffect(() => { userIdRef.current = userId; }, [userId]);
 
   const sendAlert = useCallback(async () => {
-    if (hasSentAlert.current || !userId) return;
+    if (hasSentAlert.current || !userIdRef.current) return;
     hasSentAlert.current = true;
 
     try {
-      const body: Record<string, unknown> = { userId };
-      if (lastKnownPosition) {
-        body.lat = lastKnownPosition.lat;
-        body.lon = lastKnownPosition.lon;
+      const body: Record<string, unknown> = { userId: userIdRef.current };
+      const pos = positionRef.current;
+      if (pos) {
+        body.lat = pos.lat;
+        body.lon = pos.lon;
       }
 
       const res = await fetch('/api/crash-alert', {
@@ -70,7 +76,7 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
     } catch {
       setAlertError('Network error — alert could not be sent');
     }
-  }, [userId, lastKnownPosition, toast]);
+  }, [toast]);
 
   useEffect(() => {
     if (!triggered) {
@@ -85,18 +91,19 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
       return;
     }
 
-    countdownRef.current = setInterval(() => {
+    const id = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          clearInterval(countdownRef.current!);
+          clearInterval(id);
           sendAlert();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
+    countdownRef.current = id;
 
-    return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
+    return () => { clearInterval(id); };
   }, [triggered, sendAlert]);
 
   const startHold = useCallback(() => {
@@ -139,7 +146,6 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
           className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
           style={{ backgroundColor: 'rgba(0,0,0,0.93)' }}
         >
-          {/* Pulsating orange border */}
           <motion.div
             className="absolute inset-0 pointer-events-none"
             animate={{
@@ -162,7 +168,6 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
               boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
             }}
           >
-            {/* Icon */}
             <motion.div
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -172,7 +177,6 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
               <AlertTriangle className="w-10 h-10 text-orange-400" />
             </motion.div>
 
-            {/* Header */}
             <div className="text-center">
               <div className="text-orange-400 text-xs font-black tracking-[0.4em] uppercase mb-2">
                 Kinetic Guardian
@@ -217,7 +221,6 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
               )}
             </div>
 
-            {/* Progress bar */}
             {!alertSent && !alertError && (
               <div className="w-full h-1 bg-white/8 rounded-full overflow-hidden">
                 <div
@@ -227,7 +230,6 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
               </div>
             )}
 
-            {/* HALT button */}
             {!alertSent && (
               <div className="flex flex-col items-center gap-3">
                 <div className="relative w-[100px] h-[100px]">
