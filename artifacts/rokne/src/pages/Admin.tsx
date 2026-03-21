@@ -10,7 +10,7 @@ import {
   Shield, ChevronDown, Package, LayoutDashboard,
   TrendingUp, Activity, ExternalLink, Menu, X, Lock, Unlock,
   Search, AlertTriangle, Map, FileText, CreditCard, Settings,
-  Wrench, Siren, CheckCircle2, Ban, Clock, Zap, Megaphone,
+  Wrench, Siren, CheckCircle2, Ban, Clock, Zap, Megaphone, Gavel,
 } from 'lucide-react';
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
@@ -665,6 +665,27 @@ export function Admin() {
               )}
             </div>
           ))}
+        </div>
+
+        {/* CONFIDENTIAL entry */}
+        <div style={{ margin: '4px 12px 8px', borderRadius: 14, overflow: 'hidden', border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(127,29,29,0.12)' }}>
+          <div style={{ padding: '5px 14px 3px', ...BODY, fontSize: 9, fontWeight: 700, color: 'rgba(239,68,68,0.5)', letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>CLASSIFIED</div>
+          <button
+            onClick={() => { setIsSidebarOpen(false); setLocation('/admin/confidential'); }}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+              padding: '10px 14px 12px', background: 'none',
+              border: 'none', borderTop: '1px solid rgba(239,68,68,0.15)',
+              cursor: 'pointer', transition: 'background 0.15s',
+              ...BODY, fontSize: 13, fontWeight: 700, color: '#FCA5A5',
+            }}
+          >
+            <Gavel size={15} color="#F87171" />
+            <span>CONFIDENTIAL</span>
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: '50%', background: '#EF4444' }} />
+            </span>
+          </button>
         </div>
 
         {/* Sidebar footer */}

@@ -8,6 +8,7 @@ import systemLogsRouter from "./system-logs";
 import { chatRouter } from "./chat";
 import adminRouter from "./admin";
 import broadcastRouter from "./broadcast";
+import confidentialRouter from "./confidential";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(systemLogsRouter);
 router.use(chatRouter);
 router.use(adminRouter);
 router.use(broadcastRouter);
+router.use(confidentialRouter);
 
 export default router;
