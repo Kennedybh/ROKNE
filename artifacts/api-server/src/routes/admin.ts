@@ -49,12 +49,58 @@ router.get("/admin/stats", requireAdmin, async (req, res) => {
     .select({ count: count() })
     .from(tagOrdersTable)
     .where(eq(tagOrdersTable.status, "pending"));
+  const [totalOrders] = await db.select({ count: count() }).from(tagOrdersTable);
+  const [totalAlerts] = await db.select({ count: count() }).from(systemLogsTable);
 
   res.json({
     totalUsers: Number(userCount?.count ?? 0),
     totalVehicles: Number(vehicleCount?.count ?? 0),
     pendingOrders: Number(pendingOrders?.count ?? 0),
+    totalTagsOrdered: Number(totalOrders?.count ?? 0),
+    totalSosAlerts: Number(totalAlerts?.count ?? 0),
   });
+});
+
+/* ─── GET /api/admin/activity ────────────────────────────────────────────── */
+
+router.get("/admin/activity", requireAdmin, async (req, res) => {
+  const recentUsers = await db
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, createdAt: usersTable.createdAt })
+    .from(usersTable)
+    .orderBy(desc(usersTable.createdAt))
+    .limit(15);
+
+  const recentLogs = await db
+    .select()
+    .from(systemLogsTable)
+    .orderBy(desc(systemLogsTable.createdAt))
+    .limit(15);
+
+  const userEvents = recentUsers.map(u => ({
+    id: `user-${u.id}`,
+    type: "user_registered" as const,
+    label: `New user registered: ${u.name?.split(" ")[0] ?? "Anonymous"}`,
+    detail: u.email ?? undefined,
+    ts: u.createdAt.toISOString(),
+  }));
+
+  const logEvents = recentLogs.map(l => ({
+    id: `log-${l.id}`,
+    type: l.type as string,
+    label: l.type === "sms"
+      ? `SOS alert dispatched`
+      : l.type === "call"
+      ? `Emergency call initiated`
+      : `System event: ${l.type}`,
+    detail: l.message.slice(0, 80),
+    ts: l.createdAt.toISOString(),
+  }));
+
+  const feed = [...userEvents, ...logEvents]
+    .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime())
+    .slice(0, 20);
+
+  res.json(feed);
 });
 
 /* ─── GET /api/admin/users ───────────────────────────────────────────────── */
