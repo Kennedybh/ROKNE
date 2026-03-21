@@ -15,6 +15,7 @@ import { RegisterMedical } from "@/pages/RegisterMedical";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { ContactsSettings } from "@/pages/ContactsSettings";
 import { Profile } from "@/pages/Profile";
+import { SecureChat } from "@/pages/SecureChat";
 import { Invite } from "@/pages/Invite";
 import { Vehicles } from "@/pages/Vehicles";
 import { OrderTag } from "@/pages/OrderTag";
@@ -101,6 +102,7 @@ function AppShell() {
   const showNav =
     !!userId &&
     !location.startsWith("/v/") &&
+    !location.startsWith("/secure-chat/") &&
     location !== "/register" &&
     location !== "/welcome" &&
     location !== "/admin" &&
@@ -129,6 +131,7 @@ function AppShell() {
         <Route path="/settings/order-tag" component={OrderTag} />
         <Route path="/admin" component={Admin} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
+        <Route path="/secure-chat/:rokneId/:sessionId" component={SecureChat} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route path="/" component={Dashboard} />

@@ -1,0 +1,51 @@
+Task: Build the Secure Anonymous Chat Interface
+
+1. Page Layout & Security Header:
+
+Create a new route: /secure-chat/[sessionId].
+
+Background: Very soft Off-White (bg-slate-50) to maintain the Light Theme.
+
+Top Navigation Bar:
+
+Left: A clean "Back" arrow icon.
+
+Center: Title "Secure Connection" (text-slate-900 font-bold) with a tiny subtitle "Phone numbers are hidden" (text-emerald-600 text-[10px] flex items-center justify-center gap-1 with a lock icon).
+
+Right: A subtle, outlined red button: "End Chat" (text-red-500 border border-red-200 hover:bg-red-50 px-3 py-1 rounded-full text-xs font-medium).
+
+2. The Context Banner (Sticky):
+
+Just below the header, add a full-width sticky banner to remind both parties what this chat is about.
+
+Design: Soft Indigo background (bg-indigo-50 border-b border-indigo-100 p-3 flex justify-between items-center).
+
+Content: "Regarding: Silver Tesla (KUWAIT 12345)" in dark indigo text.
+
+3. The Message Bubbles (Clear Distinction):
+
+Create a scrollable flex-col container for the messages.
+
+Anonymity Labels: Never show real names. Above each cluster of messages, use tiny gray text labels: "Vehicle Owner" or "Bystander".
+
+Owner Messages (Right-aligned): Solid Vibrant Indigo bubble (bg-indigo-600 text-white), bottom-right corner slightly sharp, other corners fully rounded (rounded-2xl rounded-br-sm).
+
+Bystander Messages (Left-aligned): Pure white bubble with a soft shadow (bg-white text-slate-900 shadow-sm border border-slate-100), bottom-left corner slightly sharp (rounded-2xl rounded-bl-sm).
+
+4. Quick Replies (Frictionless Responses):
+
+Just above the text input area, implement a horizontally scrolling row of "Quick Reply" chips for the Vehicle Owner.
+
+Design: Outline pills (border border-indigo-200 text-indigo-700 bg-white hover:bg-indigo-50 rounded-full px-4 py-1.5 text-sm whitespace-nowrap cursor-pointer shadow-sm).
+
+Suggestions: "Thanks, I'm on my way!", "Give me 5 minutes.", "I'll be right there.", "Is the car safe?"
+
+5. The Input Area:
+
+Fixed at the very bottom of the screen.
+
+Container: White background, top border (border-t border-slate-200 p-4).
+
+Input Field: A tall, pill-shaped input field (bg-slate-100 rounded-full px-4 py-3 w-full). Placeholder: "Type a secure message..."
+
+Send Button: A circular Indigo button with a Send icon inside (lucide-react), placed to the right of the input.
