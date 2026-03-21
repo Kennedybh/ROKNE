@@ -113,12 +113,12 @@ export function PhoneInput({ value, onChange, placeholder, className }: PhoneInp
     <div className={cn('relative', className)} ref={dropdownRef}>
       <div
         className={cn(
-          'flex items-stretch rounded-xl overflow-hidden transition-all duration-200',
+          'flex items-stretch rounded-lg overflow-hidden transition-all duration-200',
           'border',
           open || isValid
-            ? 'border-[#22D3EE] ring-1 ring-[#22D3EE]/30'
+            ? 'border-[#22D3EE]'
             : 'border-transparent',
-          'bg-[#0F172A]',
+          'bg-[#1E293B]',
         )}
       >
         <button

@@ -3,66 +3,59 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/store/auth-context';
 import { useLocation, Link } from 'wouter';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, CheckSquare, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Mode = 'register' | 'login';
 
-interface FieldInputProps {
-  label: string;
-  type?: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  autoComplete?: string;
-  required?: boolean;
-  children?: React.ReactNode;
-}
+const FIELD_BASE = 'bg-[#1E293B] rounded-lg transition-all duration-200 border border-transparent';
+const FIELD_FOCUSED = 'border-[#22D3EE]';
+const INPUT_TEXT = 'w-full bg-transparent px-4 py-[13px] text-[15px] text-white placeholder:text-slate-500 focus:outline-none';
+const LABEL = 'block text-[11px] font-semibold text-slate-400 tracking-widest uppercase mb-2';
 
-function FieldInput({ label, type = 'text', value, onChange, placeholder, autoComplete, required, children }: FieldInputProps) {
+function FieldInput({
+  label, type = 'text', value, onChange, placeholder, autoComplete, required,
+}: {
+  label: string; type?: string; value: string; onChange: (v: string) => void;
+  placeholder?: string; autoComplete?: string; required?: boolean;
+}) {
   const [focused, setFocused] = useState(false);
   return (
-    <div className="space-y-1.5">
-      <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
-        {label}
-        {required && <span className="text-rose-500 ml-1">*</span>}
+    <div>
+      <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
+        {label}{required && <span className="text-rose-500 ml-1">*</span>}
       </label>
-      <div className={cn(
-        'relative rounded-xl transition-all duration-200',
-        'border',
-        focused ? 'border-[#22D3EE] ring-1 ring-[#22D3EE]/25' : 'border-transparent',
-        'bg-[#0F172A]',
-      )}>
-        {children ?? (
-          <input
-            type={type}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            autoComplete={autoComplete}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            className="w-full bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          />
-        )}
+      <div className={cn(FIELD_BASE, focused && FIELD_FOCUSED)}>
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          className={INPUT_TEXT}
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        />
       </div>
     </div>
   );
 }
 
-function PasswordField({ label, value, onChange, placeholder, autoComplete }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; autoComplete?: string }) {
+function PasswordField({
+  label, value, onChange, placeholder, autoComplete,
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  placeholder?: string; autoComplete?: string;
+}) {
   const [show, setShow] = useState(false);
   const [focused, setFocused] = useState(false);
   return (
-    <div className="space-y-1.5">
-      <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+    <div>
+      <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
         {label} <span className="text-rose-500">*</span>
       </label>
-      <div className={cn(
-        'relative flex items-center rounded-xl transition-all duration-200 border bg-[#0F172A]',
-        focused ? 'border-[#22D3EE] ring-1 ring-[#22D3EE]/25' : 'border-transparent',
-      )}>
+      <div className={cn(FIELD_BASE, 'flex items-center', focused && FIELD_FOCUSED)}>
         <input
           type={show ? 'text' : 'password'}
           value={value}
@@ -71,13 +64,13 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete }: { 
           autoComplete={autoComplete}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="flex-1 bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none"
+          className={cn(INPUT_TEXT, 'flex-1')}
           style={{ fontFamily: 'Inter, sans-serif' }}
         />
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="px-4 text-slate-500 hover:text-slate-300 transition-colors"
+          className="px-4 text-slate-500 hover:text-slate-300 transition-colors flex-shrink-0"
           tabIndex={-1}
         >
           {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -93,6 +86,7 @@ export function Register() {
   const [mode, setMode] = useState<Mode>('register');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [agreed, setAgreed] = useState(false);
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -110,6 +104,7 @@ export function Register() {
     if (!regEmail.trim()) { setError('Email is required.'); return; }
     if (!regPhone || !regPhoneValid) { setError('Please enter a valid phone number.'); return; }
     if (regPassword.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (!agreed) { setError('You must agree to the Terms and Privacy Policy.'); return; }
 
     setIsLoading(true);
     try {
@@ -168,50 +163,41 @@ export function Register() {
     >
       <div
         className="fixed inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(34,211,238,0.05) 0%, transparent 70%)',
-        }}
+        style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(34,211,238,0.05) 0%, transparent 70%)' }}
       />
 
       <div className="w-full max-w-md relative z-10">
 
+        {/* Logo */}
         <div className="flex flex-col items-center mb-10">
-          <div
-            className="w-20 h-20 rounded-2xl border border-white/10 bg-white/5 flex items-center justify-center mb-6 overflow-hidden"
-            style={{ boxShadow: '0 0 40px rgba(34,211,238,0.08)' }}
+          <img
+            src="/logo.png"
+            alt="ROKNE Logo"
+            className="w-24 h-auto mx-auto mb-6"
+          />
+          <h1
+            className="text-3xl font-black text-white tracking-[0.15em] uppercase"
+            style={{ fontFamily: 'Montserrat, sans-serif' }}
           >
-            <img
-              src="/logo.png"
-              alt="ROKNE"
-              className="w-full h-full object-contain"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-                const parent = (e.target as HTMLImageElement).parentElement;
-                if (parent) {
-                  parent.innerHTML = '<span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:18px;color:#22D3EE;letter-spacing:0.15em;">RK</span>';
-                }
-              }}
-            />
-          </div>
-          <h1 className="text-3xl font-black text-white tracking-tight" style={{ fontFamily: 'Montserrat, sans-serif' }}>
             ROKNE
           </h1>
-          <p className="text-slate-500 text-sm mt-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-slate-500 text-sm mt-1 tracking-wider" style={{ fontFamily: 'Inter, sans-serif' }}>
             Vehicle Privacy & Active Safety
           </p>
         </div>
 
-        <div className="flex rounded-xl bg-white/5 p-1 mb-8 border border-white/5">
+        {/* Mode toggle */}
+        <div className="flex rounded-xl bg-white/5 p-1 mb-8 border border-white/[0.06]">
           {(['register', 'login'] as Mode[]).map((m) => (
             <button
               key={m}
               type="button"
-              onClick={() => { setMode(m); setError(''); }}
+              onClick={() => { setMode(m); setError(''); setAgreed(false); }}
               className={cn(
-                'flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200',
+                'flex-1 py-2.5 rounded-lg text-sm font-bold tracking-widest uppercase transition-all duration-200',
                 mode === m
                   ? 'bg-[#22D3EE] text-[#020617]'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-white'
               )}
               style={{ fontFamily: 'Montserrat, sans-serif' }}
             >
@@ -229,7 +215,7 @@ export function Register() {
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
               onSubmit={handleRegister}
-              className="space-y-4"
+              className="space-y-5"
             >
               <FieldInput
                 label="Full Name"
@@ -248,15 +234,17 @@ export function Register() {
                 autoComplete="email"
                 required
               />
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-400 tracking-wide uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <div>
+                <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
                   Phone (Encrypted) <span className="text-rose-500">*</span>
                 </label>
                 <PhoneInput
                   value={regPhone}
                   onChange={(e164, valid) => { setRegPhone(e164); setRegPhoneValid(valid); }}
                 />
-                <p className="text-[11px] text-slate-600 pl-1">Stored in E.164 format · Encrypted at rest · Never shared</p>
+                <p className="text-[11px] text-slate-600 mt-1.5 pl-1">
+                  E.164 format · Encrypted at rest · Never shared
+                </p>
               </div>
               <PasswordField
                 label="Password"
@@ -272,7 +260,7 @@ export function Register() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
+                    className="flex items-start gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
                   >
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
@@ -280,26 +268,54 @@ export function Register() {
                 )}
               </AnimatePresence>
 
+              {/* Agreement checkbox */}
+              <div
+                className="flex items-start gap-3 cursor-pointer select-none group"
+                onClick={() => setAgreed(!agreed)}
+                role="checkbox"
+                aria-checked={agreed}
+                tabIndex={0}
+                onKeyDown={(e) => e.key === ' ' && setAgreed(!agreed)}
+              >
+                <div className="flex-shrink-0 mt-0.5">
+                  {agreed
+                    ? <CheckSquare className="w-5 h-5 text-[#22D3EE]" />
+                    : <Square className="w-5 h-5 text-slate-600 group-hover:text-slate-400 transition-colors" />
+                  }
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  I agree to the{' '}
+                  <Link
+                    href="/terms"
+                    className="text-[#22D3EE] hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Terms of Service
+                  </Link>
+                  {' '}and{' '}
+                  <Link
+                    href="/privacy"
+                    className="text-[#22D3EE] hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              </div>
+
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || !agreed}
                 className={cn(
-                  'w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200',
+                  'w-full py-[14px] rounded-lg font-bold text-sm tracking-widest uppercase transition-all duration-200',
                   'bg-[#22D3EE] text-[#020617] hover:bg-[#38BDF8]',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'mt-2'
+                  (!agreed || isLoading) && 'opacity-40 cursor-not-allowed hover:bg-[#22D3EE]'
                 )}
                 style={{ fontFamily: 'Montserrat, sans-serif' }}
               >
                 {isLoading ? 'Initializing…' : 'Create Account'}
               </button>
-
-              <p className="text-center text-xs text-slate-600 pt-1" style={{ fontFamily: 'Inter, sans-serif' }}>
-                By creating an account you agree to our{' '}
-                <Link href="/terms" className="text-[#22D3EE] hover:underline">Terms</Link>
-                {' '}and{' '}
-                <Link href="/privacy" className="text-[#22D3EE] hover:underline">Privacy Policy</Link>.
-              </p>
             </motion.form>
           ) : (
             <motion.form
@@ -309,7 +325,7 @@ export function Register() {
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
               onSubmit={handleLogin}
-              className="space-y-4"
+              className="space-y-5"
             >
               <FieldInput
                 label="Secure Email"
@@ -327,10 +343,9 @@ export function Register() {
                 autoComplete="current-password"
               />
 
-              <div className="flex justify-end -mt-1">
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => {}}
                   className="text-xs text-slate-500 hover:text-[#22D3EE] transition-colors"
                   style={{ fontFamily: 'Inter, sans-serif' }}
                 >
@@ -344,7 +359,7 @@ export function Register() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
+                    className="flex items-start gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm"
                   >
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
@@ -356,10 +371,9 @@ export function Register() {
                 type="submit"
                 disabled={isLoading}
                 className={cn(
-                  'w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200',
+                  'w-full py-[14px] rounded-lg font-bold text-sm tracking-widest uppercase transition-all duration-200',
                   'bg-[#22D3EE] text-[#020617] hover:bg-[#38BDF8]',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'mt-2'
+                  'disabled:opacity-40 disabled:cursor-not-allowed'
                 )}
                 style={{ fontFamily: 'Montserrat, sans-serif' }}
               >
@@ -368,17 +382,6 @@ export function Register() {
             </motion.form>
           )}
         </AnimatePresence>
-
-        <div className="flex justify-center gap-6 mt-10 pb-4">
-          <Link href="/privacy" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
-            Privacy Policy
-          </Link>
-          <span className="text-slate-700 text-xs">·</span>
-          <Link href="/terms" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
-            Terms of Service
-          </Link>
-        </div>
-        <p className="text-center text-[10px] text-slate-700">© 2026 ROKNE. All rights reserved.</p>
 
       </div>
     </div>
