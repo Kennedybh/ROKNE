@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/store/auth-context';
 import { useLocation, Link } from 'wouter';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { Eye, EyeOff, AlertCircle, CheckSquare, Square, Check, Car, Users, MapPin } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, CheckSquare, Square, Check, Car, Users, MapPin, Phone } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 type Mode = 'register' | 'login';
 
@@ -117,18 +118,35 @@ const ONBOARDING_STEPS = [
 /* ── Page ───────────────────────────────────────────────────────── */
 export function Register() {
   const { setUserId, setCrashSecret } = useAuth();
+  const { toast } = useToast();
   const [, navigate] = useLocation();
   const [mode, setMode] = useState<Mode>('register');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const [pendingUserId, setPendingUserId] = useState('');
+  const [pendingCrashSecret, setPendingCrashSecret] = useState('');
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPhoneValid, setRegPhoneValid] = useState(false);
   const [regPassword, setRegPassword] = useState('');
+
+  /* ── Fire welcome toast once success screen mounts ────────────── */
+  useEffect(() => {
+    if (!registered || !regPhone) return;
+    const masked = regPhone.length > 4 ? '****' + regPhone.slice(-4) : '****';
+    const t = setTimeout(() => {
+      toast({
+        title: '📱  Welcome SMS sent',
+        description: `MOCKED SMS: Welcome message sent to ${masked}`,
+        duration: 6000,
+      });
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [registered]);
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -151,8 +169,8 @@ export function Register() {
       });
       const data = await res.json();
       if (!res.ok) { setError(data.message ?? 'Registration failed. Please try again.'); return; }
-      setUserId(data.id);
-      if (data.crashSecret) setCrashSecret(data.crashSecret);
+      setPendingUserId(data.id);
+      if (data.crashSecret) setPendingCrashSecret(data.crashSecret);
       setRegistered(true);
     } catch {
       setError('Network error. Please check your connection.');
@@ -258,6 +276,61 @@ export function Register() {
             </motion.p>
           </motion.div>
 
+          {/* Privacy Shield pulse indicator */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6, duration: 0.3 }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+              marginBottom: 36,
+              padding: '10px 20px',
+              borderRadius: 40,
+              background: 'rgba(34,211,238,0.05)',
+              border: '0.5px solid rgba(34,211,238,0.18)',
+              width: 'fit-content',
+              margin: '0 auto 36px',
+            }}
+          >
+            {/* Pulsing dot */}
+            <div style={{ position: 'relative', width: 10, height: 10, flexShrink: 0 }}>
+              <motion.div
+                animate={{ scale: [1, 2.2, 1], opacity: [0.8, 0, 0.8] }}
+                transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  background: '#22D3EE',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 2,
+                  borderRadius: '50%',
+                  background: '#22D3EE',
+                }}
+              />
+            </div>
+            <Phone size={13} color="#22D3EE" />
+            <span
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: '0.14em',
+                color: 'rgba(34,211,238,0.75)',
+                textTransform: 'uppercase',
+              }}
+            >
+              Privacy Shield Initializing…
+            </span>
+          </motion.div>
+
           {/* 3-step onboarding tiles */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 32 }}>
             {ONBOARDING_STEPS.map((step, i) => {
@@ -343,7 +416,11 @@ export function Register() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.85, duration: 0.35 }}
-            onClick={() => navigate('/')}
+            onClick={() => {
+              setUserId(pendingUserId);
+              if (pendingCrashSecret) setCrashSecret(pendingCrashSecret);
+              navigate('/');
+            }}
             style={{
               width: '100%',
               padding: '16px 0',
