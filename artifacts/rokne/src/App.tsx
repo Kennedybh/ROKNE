@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/store/auth-context";
 import { Register } from "@/pages/Register";
+import { Welcome } from "@/pages/Welcome";
 import { Dashboard } from "@/pages/Dashboard";
 import { Settings } from "@/pages/Settings";
 import { BystanderPortal } from "@/pages/BystanderPortal";
@@ -30,14 +31,14 @@ const queryClient = new QueryClient({
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const PUBLIC_PATHS = ["/register", "/privacy", "/terms", "/invite"];
+const PUBLIC_PATHS = ["/register", "/privacy", "/terms", "/invite", "/welcome"];
 
 function LoadingScreen() {
   return (
     <div
       style={{
         minHeight: "100vh",
-        background: "#020617",
+        background: "#F8FAFC",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -50,8 +51,8 @@ function LoadingScreen() {
           width: 44,
           height: 44,
           borderRadius: "50%",
-          border: "1.5px solid rgba(34,211,238,0.3)",
-          borderTopColor: "#22D3EE",
+          border: "2px solid rgba(79,70,229,0.15)",
+          borderTopColor: "#4F46E5",
           animation: "spin 0.9s linear infinite",
         }}
       />
@@ -61,7 +62,7 @@ function LoadingScreen() {
           fontFamily: "Inter, sans-serif",
           fontSize: 12,
           letterSpacing: "0.14em",
-          color: "rgba(148,163,184,0.5)",
+          color: "#94A3B8",
           textTransform: "uppercase",
         }}
       >
@@ -83,9 +84,12 @@ function AppShell() {
     if (!isAuthenticated && !isPublic) {
       setLocation("/register");
     } else if (isAuthenticated && location === "/register") {
-      setLocation("/");
+      const seenWelcome = userId
+        ? localStorage.getItem(`rokne_welcomed_${userId}`) === "true"
+        : false;
+      setLocation(seenWelcome ? "/" : "/welcome");
     }
-  }, [isAuthenticated, isLoading, location, setLocation]);
+  }, [isAuthenticated, isLoading, location, setLocation, userId]);
 
   const { triggered, lastKnownPosition, resetTrigger, triggerManually } =
     useKineticGuardian(!!userId && !!crashSecret);
@@ -94,6 +98,7 @@ function AppShell() {
     !!userId &&
     !location.startsWith("/v/") &&
     location !== "/register" &&
+    location !== "/welcome" &&
     !PUBLIC_PATHS.includes(location);
 
   const handleScan = (rokneId: string) => {
@@ -107,6 +112,7 @@ function AppShell() {
     <>
       <Switch>
         <Route path="/register" component={Register} />
+        <Route path="/welcome" component={Welcome} />
         <Route path="/register-vehicle" component={RegisterVehicle} />
         <Route path="/register-medical" component={RegisterMedical} />
         <Route path="/emergency-contacts" component={EmergencyContacts} />
