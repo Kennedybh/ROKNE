@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { usersTable, emergencyContactsTable } from "@workspace/db/schema";
 import { TriggerCrashAlertBody } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
-import { sendSms, initiateCall, isDevMode } from "../lib/messaging";
+import { sendSms, initiateCall, isDevMode, hasTwilioCreds } from "../lib/messaging";
 
 const router: IRouter = Router();
 
@@ -23,6 +23,16 @@ router.post("/crash-alert", async (req, res) => {
   }
 
   const { userId, lat, lon } = parsed.data;
+
+  if (!isDevMode() && !hasTwilioCreds()) {
+    req.log.warn("Twilio credentials not configured and ROKNE_DEV_MODE is not enabled");
+    res.status(503).json({
+      error: "service_unavailable",
+      message:
+        "SMS/call service not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER or enable ROKNE_DEV_MODE=true for simulation.",
+    });
+    return;
+  }
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {

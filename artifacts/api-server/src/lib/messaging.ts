@@ -14,8 +14,16 @@ export interface MessageResult {
   logs: SimulatedMessage[];
 }
 
-const isDevMode = (): boolean => {
-  return !process.env["TWILIO_ACCOUNT_SID"] || !process.env["TWILIO_AUTH_TOKEN"] || !process.env["TWILIO_FROM_NUMBER"];
+export const isDevMode = (): boolean => {
+  return process.env["ROKNE_DEV_MODE"] === "true";
+};
+
+export const hasTwilioCreds = (): boolean => {
+  return !!(
+    process.env["TWILIO_ACCOUNT_SID"] &&
+    process.env["TWILIO_AUTH_TOKEN"] &&
+    process.env["TWILIO_FROM_NUMBER"]
+  );
 };
 
 async function logMessage(msg: SimulatedMessage, log: Logger): Promise<void> {
@@ -45,7 +53,7 @@ export async function sendSms(
   }
 
   const twilio = (await import("twilio")).default;
-  const client = twilio(process.env["TWILIO_ACCOUNT_SID"], process.env["TWILIO_AUTH_TOKEN"]);
+  const client = twilio(process.env["TWILIO_ACCOUNT_SID"]!, process.env["TWILIO_AUTH_TOKEN"]!);
   try {
     await client.messages.create({ body, from: process.env["TWILIO_FROM_NUMBER"]!, to });
     return { ok: true, simulated: false };
@@ -67,7 +75,7 @@ export async function initiateCall(
   }
 
   const twilio = (await import("twilio")).default;
-  const client = twilio(process.env["TWILIO_ACCOUNT_SID"], process.env["TWILIO_AUTH_TOKEN"]);
+  const client = twilio(process.env["TWILIO_ACCOUNT_SID"]!, process.env["TWILIO_AUTH_TOKEN"]!);
   try {
     await client.calls.create({
       url: "http://demo.twilio.com/docs/voice.xml",
@@ -80,5 +88,3 @@ export async function initiateCall(
     return { ok: false, simulated: false };
   }
 }
-
-export { isDevMode };

@@ -6,6 +6,7 @@ import {
   vehiclesTable,
   medicalIdTable,
   permissionsTable,
+  systemLogsTable,
 } from "@workspace/db/schema";
 import {
   RegisterUserBody,
@@ -23,7 +24,7 @@ import {
   UpdatePermissionsParams,
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
-import { eq } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -378,6 +379,39 @@ router.put("/:userId/permissions", async (req, res) => {
     notifications: perms.notifications,
     microphone: perms.microphone,
   });
+});
+
+router.get("/:userId/logs", async (req, res) => {
+  const userId = req.params["userId"];
+  if (!userId) {
+    res.status(400).json({ error: "invalid_request", message: "userId required" });
+    return;
+  }
+
+  const [user] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(404).json({ error: "not_found", message: "User not found" });
+    return;
+  }
+
+  const limit = Math.min(parseInt(String(req.query["limit"] ?? "30"), 10), 100);
+
+  const logs = await db
+    .select()
+    .from(systemLogsTable)
+    .where(sql`${systemLogsTable.meta}->>'userId' = ${userId}`)
+    .orderBy(desc(systemLogsTable.createdAt))
+    .limit(limit);
+
+  res.json(
+    logs.map((log) => ({
+      id: log.id,
+      type: log.type,
+      to: log.to.replace(/\d(?=\d{4})/g, "*"),
+      message: log.message,
+      createdAt: log.createdAt.toISOString(),
+    }))
+  );
 });
 
 export default router;

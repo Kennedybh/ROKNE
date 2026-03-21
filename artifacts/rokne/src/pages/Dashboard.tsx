@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import {
   useGetUserProfile,
   useGetUserVehicles,
   useGetEmergencyContacts,
   useGetMedicalId,
   useGetPermissions,
-  useGetSystemLogs,
   PermissionStatus
 } from '@workspace/api-client-react';
 import { GlassCard } from '@/components/ui/glass-card';
@@ -41,7 +41,15 @@ export function Dashboard() {
   const { data: contacts } = useGetEmergencyContacts(userId || '', { query: { enabled: !!userId } });
   const { data: medical } = useGetMedicalId(userId || '', { query: { enabled: !!userId } });
   const { data: permissions } = useGetPermissions(userId || '', { query: { enabled: !!userId } });
-  const { data: systemLogs, refetch: refetchLogs } = useGetSystemLogs({ limit: 20 }, { query: { enabled: logsExpanded } });
+  const { data: systemLogs, refetch: refetchLogs } = useQuery({
+    queryKey: ['user-logs', userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}/logs?limit=30`);
+      if (!res.ok) throw new Error('Failed to fetch logs');
+      return res.json() as Promise<{ id: string; type: string; to: string; message: string; createdAt: string }[]>;
+    },
+    enabled: logsExpanded && !!userId,
+  });
 
   if (isProfileLoading || !profile) {
     return (
