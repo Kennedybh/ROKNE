@@ -3,7 +3,7 @@ import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
 import { useGetUserVehicles } from '@workspace/api-client-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { QrCode, Plus, Car, Download } from 'lucide-react';
+import { QrCode, Plus, Car, Download, Tag } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
 import { PrivacyChat } from '@/components/PrivacyChat';
@@ -381,6 +381,89 @@ export function Dashboard() {
             </div>
           )}
         </div>
+
+        {/* Order Physical Tag CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          style={{
+            background: '#FFFFFF',
+            border: `1px solid ${BORDER}`,
+            borderRadius: 16,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+            padding: '18px 20px',
+          }}
+        >
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            flexWrap: 'wrap' as const,
+          }}>
+            {/* Icon */}
+            <div style={{
+              width: 48,
+              height: 48,
+              borderRadius: 14,
+              background: '#0A0C10',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(10,12,16,0.25)',
+            }}>
+              <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" fill="#C0C4CC" />
+                <rect x="4" y="4" width="6" height="6" rx="1" fill="#0A0C10" />
+                <rect x="5" y="5" width="4" height="4" rx="0.5" fill="#C0C4CC" />
+                <rect x="15" y="3" width="8" height="8" rx="1.5" fill="#C0C4CC" />
+                <rect x="16" y="4" width="6" height="6" rx="1" fill="#0A0C10" />
+                <rect x="17" y="5" width="4" height="4" rx="0.5" fill="#C0C4CC" />
+                <rect x="3" y="15" width="8" height="8" rx="1.5" fill="#C0C4CC" />
+                <rect x="4" y="16" width="6" height="6" rx="1" fill="#0A0C10" />
+                <rect x="5" y="17" width="4" height="4" rx="0.5" fill="#C0C4CC" />
+                <rect x="15" y="15" width="4" height="4" rx="0.5" fill="#C0C4CC" opacity="0.6" />
+                <rect x="21" y="15" width="4" height="4" rx="0.5" fill="#C0C4CC" opacity="0.8" />
+                <rect x="15" y="21" width="4" height="4" rx="0.5" fill="#C0C4CC" opacity="0.5" />
+                <rect x="21" y="21" width="4" height="4" rx="0.5" fill="#4F46E5" opacity="0.9" />
+              </svg>
+            </div>
+
+            {/* Text */}
+            <div style={{ flex: 1, minWidth: 140 }}>
+              <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: TEXT, margin: '0 0 3px' }}>
+                Get Your Official ROKNE Decal
+              </p>
+              <p style={{ ...BODY, fontSize: 13, color: MUTED, margin: 0 }}>
+                Weatherproof, premium automotive finish.
+              </p>
+            </div>
+
+            {/* Button */}
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={() => setLocation('/settings/order-tag')}
+              style={{
+                padding: '10px 20px',
+                borderRadius: 50,
+                border: 'none',
+                background: INDIGO,
+                color: '#FFFFFF',
+                ...HEADING,
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap' as const,
+                flexShrink: 0,
+                alignSelf: 'stretch',
+              }}
+            >
+              Order Now
+            </motion.button>
+          </div>
+        </motion.div>
 
       </div>
 

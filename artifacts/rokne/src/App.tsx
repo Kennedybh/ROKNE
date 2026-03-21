@@ -15,6 +15,7 @@ import { RegisterMedical } from "@/pages/RegisterMedical";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { Invite } from "@/pages/Invite";
 import { Vehicles } from "@/pages/Vehicles";
+import { OrderTag } from "@/pages/OrderTag";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { QRScanner } from "@/components/QRScanner";
@@ -119,6 +120,7 @@ function AppShell() {
         <Route path="/vehicles" component={Vehicles} />
         <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />
+        <Route path="/settings/order-tag" component={OrderTag} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
