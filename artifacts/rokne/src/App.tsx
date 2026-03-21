@@ -20,6 +20,7 @@ import { Invite } from "@/pages/Invite";
 import { Vehicles } from "@/pages/Vehicles";
 import { OrderTag } from "@/pages/OrderTag";
 import { Admin } from "@/pages/Admin";
+import { Broadcast } from "@/pages/Broadcast";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { QRScanner } from "@/components/QRScanner";
@@ -130,6 +131,7 @@ function AppShell() {
         <Route path="/settings/contacts" component={ContactsSettings} />
         <Route path="/settings/order-tag" component={OrderTag} />
         <Route path="/admin" component={Admin} />
+        <Route path="/admin/broadcast" component={Broadcast} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
         <Route path="/secure-chat/:rokneId/:sessionId" component={SecureChat} />
         <Route path="/privacy" component={Privacy} />

@@ -10,7 +10,7 @@ import {
   Shield, ChevronDown, Package, LayoutDashboard,
   TrendingUp, Activity, ExternalLink, Menu, X, Lock, Unlock,
   Search, AlertTriangle, Map, FileText, CreditCard, Settings,
-  Wrench, Siren, CheckCircle2, Ban, Clock, Zap,
+  Wrench, Siren, CheckCircle2, Ban, Clock, Zap, Megaphone,
 } from 'lucide-react';
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
@@ -647,6 +647,22 @@ export function Admin() {
               {g.items.map(item => (
                 <NavItem key={item.id} id={item.id} icon={item.icon} label={item.label} active={activeTab === item.id} badge={item.badge} onClick={handleNavClick} />
               ))}
+              {g.group === 'COMMERCE' && (
+                <button
+                  onClick={() => { setIsSidebarOpen(false); setLocation('/admin/broadcast'); }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+                    padding: '10px 20px', background: 'rgba(79,70,229,0.10)',
+                    border: 'none', borderLeft: '2px solid #6366f1',
+                    cursor: 'pointer', transition: 'background 0.15s',
+                    ...BODY, fontSize: 13, fontWeight: 600, color: '#818CF8',
+                  }}
+                >
+                  <Megaphone size={15} color="#818CF8" />
+                  Broadcast Center
+                  <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'rgba(99,102,241,0.2)', color: '#818CF8', borderRadius: 12, padding: '2px 8px' }}>NEW</span>
+                </button>
+              )}
             </div>
           ))}
         </div>
