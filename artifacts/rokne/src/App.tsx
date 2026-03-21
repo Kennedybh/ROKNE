@@ -13,11 +13,14 @@ import { RegisterVehicle } from "@/pages/RegisterVehicle";
 import { RegisterMedical } from "@/pages/RegisterMedical";
 import { EmergencyContacts } from "@/pages/EmergencyContacts";
 import { Invite } from "@/pages/Invite";
+import { Vehicles } from "@/pages/Vehicles";
 import { CrashOverlay } from "@/components/CrashOverlay";
 import { BottomNav } from "@/components/BottomNav";
+import { QRScanner } from "@/components/QRScanner";
 import { useKineticGuardian } from "@/hooks/useKineticGuardian";
 import NotFound from "@/pages/not-found";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -71,6 +74,7 @@ function LoadingScreen() {
 function AppShell() {
   const { userId, crashSecret, isLoading, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -92,6 +96,11 @@ function AppShell() {
     location !== "/register" &&
     !PUBLIC_PATHS.includes(location);
 
+  const handleScan = (rokneId: string) => {
+    setScannerOpen(false);
+    setLocation(`/v/${rokneId}`);
+  };
+
   if (isLoading) return <LoadingScreen />;
 
   return (
@@ -101,6 +110,7 @@ function AppShell() {
         <Route path="/register-vehicle" component={RegisterVehicle} />
         <Route path="/register-medical" component={RegisterMedical} />
         <Route path="/emergency-contacts" component={EmergencyContacts} />
+        <Route path="/vehicles" component={Vehicles} />
         <Route path="/invite" component={Invite} />
         <Route path="/settings" component={Settings} />
         <Route path="/v/:rokneId" component={BystanderPortal} />
@@ -110,7 +120,20 @@ function AppShell() {
         <Route component={NotFound} />
       </Switch>
 
-      {showNav && <BottomNav onSOSPress={triggerManually} />}
+      {showNav && (
+        <BottomNav
+          onScanPress={() => setScannerOpen(true)}
+        />
+      )}
+
+      <AnimatePresence>
+        {scannerOpen && (
+          <QRScanner
+            onScan={handleScan}
+            onClose={() => setScannerOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <CrashOverlay
         triggered={triggered}

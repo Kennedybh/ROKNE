@@ -3,10 +3,9 @@ import { useAuth } from '@/store/auth-context';
 import { useLocation } from 'wouter';
 import { useGetUserVehicles } from '@workspace/api-client-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { QrCode, ScanLine, Plus, Car, Download } from 'lucide-react';
+import { QrCode, Plus, Car, Download } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
-import { QRScanner } from '@/components/QRScanner';
 import { PrivacyChat } from '@/components/PrivacyChat';
 import { NetworkExpandedOverlay, FounderBadge } from '@/components/NetworkExpandedOverlay';
 
@@ -251,7 +250,6 @@ export function Dashboard() {
   const { userId, crashSecret } = useAuth();
   const [, setLocation] = useLocation();
   const [qrVehicle, setQrVehicle] = useState<VehicleRow | null>(null);
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [ownerChat, setOwnerChat] = useState<{ rokneId: string } | null>(null);
   const { toast } = useToast();
 
@@ -296,11 +294,6 @@ export function Dashboard() {
       })
       .catch(() => {});
   }, [userId]);
-
-  const handleScan = (rokneId: string) => {
-    setScannerOpen(false);
-    setLocation(`/v/${rokneId}`);
-  };
 
   return (
     <div style={{ minHeight: '100vh', background: '#020617', paddingBottom: 90 }}>
@@ -413,60 +406,12 @@ export function Dashboard() {
           )}
         </div>
 
-        {/* ── SECTION 3: Global Scanner ── */}
-        <div>
-          <p style={{ ...HEADING, fontSize: 10, fontWeight: 700, letterSpacing: '0.22em', color: 'rgba(192,192,192,0.45)', textTransform: 'uppercase', marginBottom: 16 }}>
-            Global Scanner
-          </p>
-          <motion.button
-            whileHover={{ scale: 1.015 }}
-            whileTap={{ scale: 0.975 }}
-            onClick={() => setScannerOpen(true)}
-            style={{
-              width: '100%',
-              padding: '28px 0',
-              borderRadius: 20,
-              background: 'linear-gradient(135deg, rgba(34,211,238,0.1), rgba(34,211,238,0.03))',
-              border: '1px solid rgba(34,211,238,0.2)',
-              display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center', gap: 12,
-              cursor: 'pointer',
-              position: 'relative', overflow: 'hidden',
-            }}
-          >
-            <motion.div
-              animate={{ scale: [1, 1.4, 1], opacity: [0.2, 0.08, 0.2] }}
-              transition={{ repeat: Infinity, duration: 3.5 }}
-              style={{
-                position: 'absolute', inset: 0,
-                background: 'radial-gradient(circle at center, rgba(34,211,238,0.12) 0%, transparent 65%)',
-                pointerEvents: 'none',
-              }}
-            />
-            <ScanLine size={38} color="#22D3EE" />
-            <div>
-              <p style={{ ...HEADING, fontSize: 16, fontWeight: 800, letterSpacing: '0.22em', color: '#22D3EE', textTransform: 'uppercase', margin: '0 0 4px', textAlign: 'center' }}>
-                SCAN ROKNE TAG
-              </p>
-              <p style={{ ...BODY, fontSize: 11, color: 'rgba(34,211,238,0.45)', letterSpacing: '0.06em', textAlign: 'center', margin: 0 }}>
-                Point camera at any ROKNE QR code
-              </p>
-            </div>
-          </motion.button>
-        </div>
-
       </div>
 
       {/* ── Modals ── */}
       <AnimatePresence>
         {qrVehicle && (
           <VehicleQRModal vehicle={qrVehicle} onClose={() => setQrVehicle(null)} />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {scannerOpen && (
-          <QRScanner onScan={handleScan} onClose={() => setScannerOpen(false)} />
         )}
       </AnimatePresence>
 

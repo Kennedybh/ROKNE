@@ -1,26 +1,27 @@
 import React from 'react';
 import { useLocation } from 'wouter';
-import { LayoutDashboard, Car, Siren, Settings } from 'lucide-react';
+import { LayoutDashboard, Car, ScanLine, Settings } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 interface NavTab {
   label: string;
   icon: React.ElementType;
   path: string;
-  isSOS?: boolean;
+  isScan?: boolean;
 }
 
 const TABS: NavTab[] = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { label: 'Vehicles', icon: Car, path: '/register-vehicle' },
-  { label: 'SOS', icon: Siren, path: '/sos', isSOS: true },
+  { label: 'Vehicles', icon: Car, path: '/vehicles' },
+  { label: 'Scan', icon: ScanLine, path: '/scan', isScan: true },
   { label: 'Settings', icon: Settings, path: '/settings' },
 ];
 
 interface BottomNavProps {
-  onSOSPress?: () => void;
+  onScanPress?: () => void;
 }
 
-export function BottomNav({ onSOSPress }: BottomNavProps) {
+export function BottomNav({ onScanPress }: BottomNavProps) {
   const [location, navigate] = useLocation();
 
   const isActive = (path: string) => {
@@ -29,8 +30,8 @@ export function BottomNav({ onSOSPress }: BottomNavProps) {
   };
 
   const handleTab = (tab: NavTab) => {
-    if (tab.isSOS) {
-      onSOSPress?.();
+    if (tab.isScan) {
+      onScanPress?.();
       return;
     }
     navigate(tab.path);
@@ -44,20 +45,21 @@ export function BottomNav({ onSOSPress }: BottomNavProps) {
         left: 0,
         right: 0,
         zIndex: 100,
-        background: 'rgba(2,6,23,0.92)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
+        background: 'rgba(2,6,23,0.96)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
         borderTop: '0.5px solid rgba(255,255,255,0.07)',
         display: 'flex',
-        height: 64,
+        alignItems: 'stretch',
+        height: 68,
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
       {TABS.map((tab) => {
-        const active = !tab.isSOS && isActive(tab.path);
+        const active = !tab.isScan && isActive(tab.path);
         const Icon = tab.icon;
 
-        if (tab.isSOS) {
+        if (tab.isScan) {
           return (
             <button
               key={tab.label}
@@ -75,34 +77,36 @@ export function BottomNav({ onSOSPress }: BottomNavProps) {
                 position: 'relative',
               }}
             >
-              <div
+              <motion.div
+                whileTap={{ scale: 0.9 }}
                 style={{
-                  width: 42,
-                  height: 42,
+                  width: 46,
+                  height: 46,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  background: 'linear-gradient(135deg, rgba(34,211,238,0.22), rgba(34,211,238,0.1))',
+                  border: '1.5px solid rgba(34,211,238,0.45)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 0 16px rgba(239,68,68,0.4)',
+                  boxShadow: '0 0 18px rgba(34,211,238,0.18)',
                   marginBottom: 2,
                 }}
               >
-                <Icon size={18} color="#FFFFFF" />
-              </div>
+                <Icon size={19} color="#22D3EE" />
+              </motion.div>
               <span
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
-                  fontWeight: 700,
+                  fontFamily: 'Inter, sans-serif',
+                  fontWeight: 600,
                   fontSize: 9,
-                  letterSpacing: '0.12em',
-                  color: '#ef4444',
+                  letterSpacing: '0.1em',
+                  color: '#22D3EE',
                   textTransform: 'uppercase',
                   position: 'absolute',
                   bottom: 6,
                 }}
               >
-                SOS
+                Scan
               </span>
             </button>
           );
@@ -123,6 +127,7 @@ export function BottomNav({ onSOSPress }: BottomNavProps) {
               border: 'none',
               cursor: 'pointer',
               transition: 'opacity 0.15s ease',
+              position: 'relative',
             }}
           >
             {active && (

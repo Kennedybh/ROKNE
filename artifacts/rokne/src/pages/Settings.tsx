@@ -8,6 +8,7 @@ import {
   User, Phone, Zap, LogOut, ChevronRight, Globe, Bell,
   Loader2, CheckCircle, AlertCircle, Lock, Terminal,
   Shield, HelpCircle, Users, Info, Eye, ChevronDown,
+  MapPin, Camera, Activity, Layers, Wifi,
 } from 'lucide-react';
 import { FounderBadge } from '@/components/NetworkExpandedOverlay';
 
@@ -326,6 +327,175 @@ function AccountPanel({ userId, toast }: { userId: string | null; toast: ReturnT
   );
 }
 
+/* ─── Permissions Manager ────────────────────────────────────────────────── */
+type PermStatus = 'unknown' | 'granted' | 'denied' | 'info';
+
+interface PermDef {
+  key: string;
+  icon: React.ElementType;
+  label: string;
+  reason: string;
+  request?: () => Promise<PermStatus>;
+  infoOnly?: boolean;
+}
+
+function PermissionRow({ perm, status, onRequest }: { perm: PermDef; status: PermStatus; onRequest: () => void }) {
+  const statusColor = status === 'granted' ? '#22D3EE' : status === 'denied' ? '#f87171' : 'rgba(192,192,192,0.4)';
+  const statusLabel = status === 'granted' ? 'Granted' : status === 'denied' ? 'Denied' : status === 'info' ? 'Info' : 'Not set';
+  const Icon = perm.icon;
+
+  return (
+    <div style={{ padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(34,211,238,0.07)', border: '0.5px solid rgba(34,211,238,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon size={16} color="#22D3EE" />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, fontWeight: 600, color: '#F8FAFC', margin: 0 }}>{perm.label}</p>
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.5)', margin: '2px 0 0', lineHeight: 1.5 }}>{perm.reason}</p>
+      </div>
+      {perm.infoOnly ? (
+        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.35)', flexShrink: 0 }}>Required</span>
+      ) : (
+        <button
+          onClick={onRequest}
+          style={{
+            padding: '5px 12px', borderRadius: 8, cursor: 'pointer', flexShrink: 0,
+            background: status === 'granted' ? 'rgba(34,211,238,0.06)' : status === 'denied' ? 'rgba(239,68,68,0.06)' : 'rgba(34,211,238,0.1)',
+            border: `0.5px solid ${statusColor}`,
+            color: statusColor,
+            fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
+          }}
+        >
+          {statusLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PermissionsPanel() {
+  const [statuses, setStatuses] = useState<Record<string, PermStatus>>({
+    location: 'unknown',
+    camera: 'unknown',
+    motion: 'unknown',
+    notifications: 'unknown',
+    background: 'info',
+    overlay: 'info',
+  });
+
+  useEffect(() => {
+    if ('permissions' in navigator) {
+      navigator.permissions.query({ name: 'geolocation' }).then(r => setStatuses(s => ({ ...s, location: r.state === 'granted' ? 'granted' : r.state === 'denied' ? 'denied' : 'unknown' })));
+      navigator.permissions.query({ name: 'camera' as PermissionName }).then(r => setStatuses(s => ({ ...s, camera: r.state === 'granted' ? 'granted' : r.state === 'denied' ? 'denied' : 'unknown' }))).catch(() => {});
+    }
+    if ('Notification' in window && Notification.permission !== 'default') {
+      setStatuses(s => ({ ...s, notifications: Notification.permission === 'granted' ? 'granted' : 'denied' }));
+    }
+  }, []);
+
+  const PERMS: PermDef[] = [
+    {
+      key: 'location',
+      icon: MapPin,
+      label: 'Location — Always Allow',
+      reason: 'Required by Kinetic Guardian to detect crashes and send your position to emergency contacts.',
+      request: async () => {
+        return new Promise(resolve => {
+          navigator.geolocation.getCurrentPosition(
+            () => resolve('granted'),
+            () => resolve('denied'),
+            { timeout: 8000 },
+          );
+        });
+      },
+    },
+    {
+      key: 'camera',
+      icon: Camera,
+      label: 'Camera',
+      reason: 'Required for the central QR scanner to identify ROKNE tags.',
+      request: async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          stream.getTracks().forEach(t => t.stop());
+          return 'granted';
+        } catch {
+          return 'denied';
+        }
+      },
+    },
+    {
+      key: 'motion',
+      icon: Activity,
+      label: 'Motion & Fitness',
+      reason: 'Enables G-force monitoring for crash detection via device accelerometer.',
+      request: async () => {
+        try {
+          if (typeof (DeviceMotionEvent as any).requestPermission === 'function') {
+            const result = await (DeviceMotionEvent as any).requestPermission();
+            return result === 'granted' ? 'granted' : 'denied';
+          }
+          return 'granted';
+        } catch {
+          return 'denied';
+        }
+      },
+    },
+    {
+      key: 'notifications',
+      icon: Bell,
+      label: 'Notifications / Background',
+      reason: 'Allows crash SOS alerts and bystander pings to reach you even when the screen is off.',
+      request: async () => {
+        if (!('Notification' in window)) return 'denied';
+        const result = await Notification.requestPermission();
+        return result === 'granted' ? 'granted' : 'denied';
+      },
+    },
+    {
+      key: 'background',
+      icon: Wifi,
+      label: 'Background Execution',
+      reason: 'Add ROKNE to your home screen (PWA) so the Privacy Shield monitors you even when the browser is closed.',
+      infoOnly: true,
+    },
+    {
+      key: 'overlay',
+      icon: Layers,
+      label: 'Screen Overlay (PWA)',
+      reason: 'The crash SOS countdown appears over other content when a collision is detected. Install the app as a PWA for full overlay support.',
+      infoOnly: true,
+    },
+  ];
+
+  const handleRequest = async (perm: PermDef) => {
+    if (!perm.request) return;
+    setStatuses(s => ({ ...s, [perm.key]: 'unknown' }));
+    const result = await perm.request();
+    setStatuses(s => ({ ...s, [perm.key]: result }));
+  };
+
+  const granted = Object.values(statuses).filter(v => v === 'granted').length;
+  const total = PERMS.filter(p => !p.infoOnly).length;
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 8px', borderBottom: '0.5px solid rgba(255,255,255,0.05)' }}>
+        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(148,163,184,0.5)' }}>Safety permissions status</span>
+        <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: granted === total ? '#22D3EE' : '#f59e0b', letterSpacing: '0.08em' }}>
+          {granted}/{total} Active
+        </span>
+      </div>
+      {PERMS.map((perm, i) => (
+        <React.Fragment key={perm.key}>
+          {i > 0 && <div style={{ height: '0.5px', background: 'rgba(255,255,255,0.04)', margin: '0 16px' }} />}
+          <PermissionRow perm={perm} status={statuses[perm.key]} onRequest={() => handleRequest(perm)} />
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
 /* ─── Main Settings page ─────────────────────────────────────────────────── */
 export function Settings() {
   const { userId, crashSecret, guardianEnabled, setGuardianEnabled, logout } = useAuth();
@@ -566,6 +736,14 @@ export function Settings() {
               onClick={handleInvite}
               isLast
             />
+          </div>
+        </motion.div>
+
+        {/* ── SAFETY PERMISSIONS ── */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.17 }} style={{ marginBottom: 24 }}>
+          <p style={SECTION_LABEL}>Safety Permissions</p>
+          <div style={CARD}>
+            <PermissionsPanel />
           </div>
         </motion.div>
 

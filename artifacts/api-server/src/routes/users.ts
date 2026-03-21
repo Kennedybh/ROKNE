@@ -23,7 +23,7 @@ import {
   UpdatePermissionsParams,
   UpdatePermissionsBody,
 } from "@workspace/api-zod";
-import { eq, desc, sql, count, gt } from "drizzle-orm";
+import { eq, desc, sql, count, gt, and } from "drizzle-orm";
 import { systemLogsTable } from "@workspace/db/schema";
 
 const router: IRouter = Router();
@@ -235,6 +235,24 @@ router.post("/:userId/vehicles", async (req, res) => {
     year: vehicle.year,
     createdAt: vehicle.createdAt.toISOString(),
   });
+});
+
+router.delete("/:userId/vehicles/:vehicleId", async (req, res) => {
+  const parsed = z.object({ userId: z.string().uuid(), vehicleId: z.string().uuid() }).safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_request" });
+    return;
+  }
+  const { userId, vehicleId } = parsed.data;
+  const deleted = await db
+    .delete(vehiclesTable)
+    .where(and(eq(vehiclesTable.userId, userId), eq(vehiclesTable.id, vehicleId)))
+    .returning();
+  if (deleted.length === 0) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  res.json({ success: true });
 });
 
 router.get("/:userId/medical", async (req, res) => {
