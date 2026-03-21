@@ -53,16 +53,19 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
   const crashSecretRef = useRef(crashSecret);
 
   /* ─── Audio refs ─── */
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscillatorRef = useRef<OscillatorNode | null>(null);
-  const vibIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioCtxRef     = useRef<AudioContext | null>(null);
+  const oscillatorRef   = useRef<OscillatorNode | null>(null);   // main sawtooth
+  const lfoRef          = useRef<OscillatorNode | null>(null);   // sine LFO
+  const masterGainRef   = useRef<GainNode | null>(null);
+  const modGainRef      = useRef<GainNode | null>(null);
+  const vibIntervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => { positionRef.current = lastKnownPosition; }, [lastKnownPosition]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
   useEffect(() => { crashSecretRef.current = crashSecret; }, [crashSecret]);
 
   /* ─────────────────────────────────────────────────────────────────────
-     ALARM: start
+     ALARM: start  — LFO-modulated sawtooth "tsunami / air-raid" siren
   ───────────────────────────────────────────────────────────────────── */
   const startAlarm = useCallback(() => {
     try {
@@ -75,72 +78,85 @@ export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition
       ctx.resume().then(() => {
         audioCtxRef.current = ctx;
 
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        /* ── Main oscillator: harsh sawtooth centred at 550 Hz ── */
+        const mainOsc = ctx.createOscillator();
+        mainOsc.type = 'sawtooth';
+        mainOsc.frequency.value = 550;
 
-        osc.type = 'sawtooth';
-        osc.connect(gain);
-        gain.connect(ctx.destination);
+        /* ── LFO: slow sine sweep — one full cycle ≈ 6.5 s ── */
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.15;   // ~6.5 s per sweep
 
-        const t0 = ctx.currentTime;
-        const STEP = 0.3;           // 300 ms per tone
-        const ATTACK = 0.018;       // 18 ms attack
-        const HOLD_FRAC = 0.68;     // hold at peak for 68% of the step
-        const RELEASE_FRAC = 0.88;  // begin release at 88%
-        const PEAK_GAIN = 0.42;
-        const STEPS = Math.ceil(26 / STEP); // cover the full countdown + buffer
+        /* ── Modulation depth: ±250 Hz → sweeps 300 Hz–800 Hz ── */
+        const modGain = ctx.createGain();
+        modGain.gain.value = 250;
 
-        for (let i = 0; i < STEPS; i++) {
-          const t = t0 + i * STEP;
-          /* Alternate between 880 Hz and 1100 Hz for the "ROKNE Pulse" */
-          const freq = i % 2 === 0 ? 880 : 1100;
+        /* ── Master volume ── */
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = 0.7;
 
-          osc.frequency.setValueAtTime(freq, t);
+        /* ── Routing: LFO → modGain → mainOsc.frequency ── */
+        lfo.connect(modGain);
+        modGain.connect(mainOsc.frequency);
 
-          /* Envelope: sharp attack → hold → fast release */
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.linearRampToValueAtTime(PEAK_GAIN, t + ATTACK);
-          gain.gain.setValueAtTime(PEAK_GAIN, t + STEP * HOLD_FRAC);
-          gain.gain.linearRampToValueAtTime(0.001, t + STEP * RELEASE_FRAC);
-        }
+        /* ── Routing: mainOsc → masterGain → speakers ── */
+        mainOsc.connect(masterGain);
+        masterGain.connect(ctx.destination);
 
-        osc.start(t0);
-        osc.stop(t0 + 26);
-        oscillatorRef.current = osc;
+        /* Start both oscillators immediately — they run indefinitely */
+        lfo.start();
+        mainOsc.start();
+
+        oscillatorRef.current = mainOsc;
+        lfoRef.current        = lfo;
+        masterGainRef.current = masterGain;
+        modGainRef.current    = modGain;
       }).catch(() => {});
     } catch (e) {
       console.warn('[ROKNE] Audio alarm init failed:', e);
     }
 
-    /* ─── Haptic vibration — 300 ms on / 150 ms off, repeat for 22 s ─── */
+    /* ─── Haptic: heavy long pulses matching siren cadence ─── */
+    const HAPTIC_PATTERN = [1000, 500, 1000, 500, 1000] as number[];
     if ('vibrate' in navigator) {
-      /* Initial burst to get the user's attention */
-      const pattern: number[] = [];
-      for (let i = 0; i < 36; i++) pattern.push(400, 200);
-      navigator.vibrate(pattern);
-
-      /* Fallback repeating call every 8 s in case the browser truncates long patterns */
+      navigator.vibrate(HAPTIC_PATTERN);
+      /* Repeat every ~4 s so it keeps going for the full 20-second countdown */
       vibIntervalRef.current = setInterval(() => {
-        if ('vibrate' in navigator) navigator.vibrate([400, 200, 400, 200, 400, 200, 400, 200]);
-      }, 8000);
+        if ('vibrate' in navigator) navigator.vibrate(HAPTIC_PATTERN);
+      }, 4000);
     }
   }, []);
 
   /* ─────────────────────────────────────────────────────────────────────
-     ALARM: stop — call this on dismiss OR successful cancel-hold
+     ALARM: stop — instantly kills all oscillators and vibration
   ───────────────────────────────────────────────────────────────────── */
   const stopAlarm = useCallback(() => {
-    /* Stop oscillator */
+    /* Stop main oscillator */
     if (oscillatorRef.current) {
-      try { oscillatorRef.current.stop(); } catch {}
+      try { oscillatorRef.current.stop(); oscillatorRef.current.disconnect(); } catch {}
       oscillatorRef.current = null;
+    }
+    /* Stop LFO */
+    if (lfoRef.current) {
+      try { lfoRef.current.stop(); lfoRef.current.disconnect(); } catch {}
+      lfoRef.current = null;
+    }
+    /* Disconnect gain nodes */
+    if (modGainRef.current) {
+      try { modGainRef.current.disconnect(); } catch {}
+      modGainRef.current = null;
+    }
+    if (masterGainRef.current) {
+      try { masterGainRef.current.disconnect(); } catch {}
+      masterGainRef.current = null;
     }
     /* Close audio context */
     if (audioCtxRef.current) {
       try { audioCtxRef.current.close(); } catch {}
       audioCtxRef.current = null;
     }
-    /* Stop vibration */
+    /* Cancel all vibration */
     if ('vibrate' in navigator) navigator.vibrate(0);
     if (vibIntervalRef.current) {
       clearInterval(vibIntervalRef.current);
