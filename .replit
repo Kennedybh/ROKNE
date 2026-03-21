@@ -30,4 +30,3 @@ timeoutMs = 20000
 [userenv.shared]
 
 [userenv.development]
-ROKNE_DEV_MODE = "true"
