@@ -1,0 +1,43 @@
+Task: Redesign Bottom Navigation Bar for Premium UI/UX
+
+1. Unify the Iconography (CRITICAL):
+
+Do not remove any existing routes or features. Keep the 4 current tabs: Home, Report, SOS, and Identity Core.
+
+Replace the currently mismatched icons with a unified, modern icon library (like lucide-react or Heroicons Outline). All icons MUST have the exact same stroke width (strokeWidth={2}).
+
+Home: Use a clean Car or Home icon.
+
+Report: Use a clean FileText or Clipboard icon.
+
+SOS: Use a ShieldAlert or BellRing icon.
+
+Identity Core: Use a minimalist User or CircleUser icon.
+
+2. Fix Text Alignment & Sizing:
+
+The text "Identity Core" is currently misaligned. Fix this by ensuring each navigation button is a flex container: flex flex-col items-center justify-center gap-1.
+
+Set the text size to small/extra-small (text-[10px] or text-xs) with a tight line height (leading-none).
+
+Force the text to center-align (text-center). If "Identity Core" still breaks the width, allow it to gracefully wrap to two lines, or visually shorten the label to "Profile" (but keep the route the same).
+
+3. Premium Active/Inactive States (Universal Trust Colors):
+
+Inactive State: Both icon and text should be a soft, highly readable Slate Gray (text-slate-400).
+
+Active State: Both icon and text should smoothly transition to Vibrant Indigo (text-indigo-600).
+
+SOS Exception: Make the SOS icon permanently a soft Coral Red (text-red-500) so it stands out as a safety feature without being overly aggressive.
+
+4. The "Floating Glass" Container:
+
+Instead of a blocky white bar attached to the very bottom of the screen, make it a "Floating Pill" style (like iOS).
+
+Add margins to the bottom and sides (e.g., bottom-6 left-4 right-4).
+
+Give it a heavy border radius (rounded-2xl or rounded-full).
+
+Use a pure white background with slight transparency and a background blur (bg-white/90 backdrop-blur-md).
+
+Apply a soft, diffuse shadow (shadow-[0_8px_30px_rgb(0,0,0,0.08)]) so it looks like it is hovering above the app content.
