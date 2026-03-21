@@ -9,3 +9,4 @@ export * from "./chat";
 export * from "./tag-orders";
 export * from "./broadcasts";
 export * from "./confidential-logs";
+export * from "./scan-images";

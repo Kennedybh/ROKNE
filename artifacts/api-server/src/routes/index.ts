@@ -9,6 +9,7 @@ import { chatRouter } from "./chat";
 import adminRouter from "./admin";
 import broadcastRouter from "./broadcast";
 import confidentialRouter from "./confidential";
+import scanImagesRouter from "./scan-images";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(chatRouter);
 router.use(adminRouter);
 router.use(broadcastRouter);
 router.use(confidentialRouter);
+router.use(scanImagesRouter);
 
 export default router;

@@ -4,10 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Phone, MessageSquare, AlertTriangle, Car, Heart,
   Lock, CheckCircle2, Lightbulb, ParkingSquare,
-  AppWindow, Send, Loader2,
+  AppWindow, Send, Loader2, Camera, Navigation,
 } from 'lucide-react';
+
 import { useGetBystanderInfo, useBystanderPing, useBystanderEmergency } from '@workspace/api-client-react';
 import { PrivacyChat } from '@/components/PrivacyChat';
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 type PingEventType = 'message' | 'blocked_exit' | 'lights_on' | 'window_open';
 
@@ -109,6 +112,8 @@ export function BystanderPortal() {
   } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [captureStatus, setCaptureStatus] = useState<'idle' | 'uploading' | 'done' | 'error'>('idle');
 
   const { data: info, isLoading, isError } = useGetBystanderInfo(rokneId);
   const { mutateAsync: ping, isPending: isPinging } = useBystanderPing();
@@ -150,6 +155,60 @@ export function BystanderPortal() {
       );
     } finally {
       setSendingCustom(false);
+    }
+  };
+
+  const handleCapturePhoto = async (file: File) => {
+    setCaptureStatus('uploading');
+    try {
+      /* Read image as base64 */
+      const imageData: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      /* Try to get GPS via browser geolocation */
+      let lat: number | undefined, lon: number | undefined, accuracy: number | undefined;
+      try {
+        const pos = await new Promise<GeolocationPosition>((res, rej) =>
+          navigator.geolocation.getCurrentPosition(res, rej, { timeout: 5000, maximumAge: 10000 })
+        );
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+        accuracy = pos.coords.accuracy;
+      } catch { /* GPS not available */ }
+
+      /* Build EXIF-like metadata from available data */
+      const exifData: Record<string, unknown> = {
+        capturedVia: 'ROKNE Bystander Portal',
+        deviceMimeType: file.type,
+        fileSizeBytes: file.size,
+        capturedAt: new Date().toISOString(),
+        ...(lat !== undefined && { GPSLatitude: lat, GPSLongitude: lon, GPSAccuracyMeters: accuracy }),
+      };
+
+      await fetch(`${BASE}/api/scan-images`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rokneId,
+          imageData,
+          mimeType: file.type || 'image/jpeg',
+          exifData,
+          lat, lon, accuracy,
+          capturedAt: new Date().toISOString(),
+        }),
+      });
+
+      setCaptureStatus('done');
+      showToast('Evidence photo uploaded and archived with location metadata.');
+      setTimeout(() => setCaptureStatus('idle'), 4000);
+    } catch {
+      setCaptureStatus('error');
+      showToast('Failed to upload evidence photo. Please try again.');
+      setTimeout(() => setCaptureStatus('idle'), 3000);
     }
   };
 
@@ -323,6 +382,47 @@ export function BystanderPortal() {
               >
                 <MessageSquare size={16} /> Open Anonymous Privacy Chat
               </button>
+
+              {/* Hidden camera input */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleCapturePhoto(file);
+                  e.target.value = '';
+                }}
+              />
+
+              {/* Capture Evidence Photo button */}
+              <button
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={captureStatus === 'uploading'}
+                style={{
+                  width: '100%', marginTop: 10, height: 48, borderRadius: 14,
+                  border: `1.5px solid ${captureStatus === 'done' ? 'rgba(16,185,129,0.35)' : captureStatus === 'error' ? 'rgba(239,68,68,0.35)' : 'rgba(51,65,85,0.35)'}`,
+                  background: captureStatus === 'done' ? 'rgba(16,185,129,0.06)' : captureStatus === 'error' ? 'rgba(239,68,68,0.06)' : 'rgba(15,23,42,0.04)',
+                  color: captureStatus === 'done' ? '#059669' : captureStatus === 'error' ? '#EF4444' : '#475569',
+                  fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: 13,
+                  cursor: captureStatus === 'uploading' ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  transition: 'all 0.2s', opacity: captureStatus === 'uploading' ? 0.7 : 1,
+                }}
+              >
+                {captureStatus === 'uploading'
+                  ? <><Loader2 size={15} className="animate-spin" style={{ color: '#94A3B8' }} /> Archiving with GPS…</>
+                  : captureStatus === 'done'
+                  ? <><CheckCircle2 size={15} /> Evidence Photo Archived</>
+                  : captureStatus === 'error'
+                  ? <><Camera size={15} /> Upload Failed — Tap to Retry</>
+                  : <><Camera size={15} /> Capture Evidence Photo</>}
+              </button>
+              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#94A3B8', textAlign: 'center', marginTop: 4 }}>
+                Photos are archived with GPS coordinates for court use
+              </p>
 
               {/* Emergency button */}
               <motion.button

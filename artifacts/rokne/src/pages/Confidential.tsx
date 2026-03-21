@@ -1,11 +1,13 @@
 import { useState, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Gavel, Lock, Shield, Search, User, Car, FileText,
   MapPin, Clock, Download, ArrowLeft, Eye, EyeOff,
   AlertTriangle, CheckCircle2, Package, Phone, Heart,
-  Activity, ChevronRight, Loader2, X, Users,
+  Activity, ChevronRight, Loader2, X, Users, Key,
+  Copy, Camera, Image, Cpu, Wifi, Navigation, ChevronDown,
+  ChevronUp, MessageSquare, Zap, Radio, ShieldAlert,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -24,14 +26,44 @@ interface CaseFile {
 }
 interface SearchResult { users: { id: string; name: string | null; email: string | null; status: string; deletedAt: string | null; createdAt: string }[]; vehicles: CaseVehicle[]; orders: CaseOrder[] }
 interface AuditLog { id: string; adminName: string | null; reason: string; targetQuery: string | null; ipAddress: string | null; createdAt: string }
+interface ScanImage { id: string; vehicleId: string | null; rokneId: string | null; mimeType: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; capturedAt: string }
+interface LeToken { token: string; expiresAt: string; subjectName: string | null }
+
+/* ─── Event type config ─────────────────────────────────────────────────── */
+const EVENT_CONFIG: Record<string, { color: string; bg: string; border: string; icon: typeof Activity; label: string }> = {
+  sms:               { color: "#818cf8", bg: "rgba(79,70,229,0.12)",  border: "rgba(79,70,229,0.3)",  icon: MessageSquare, label: "SMS Alert" },
+  call:              { color: "#22d3ee", bg: "rgba(6,182,212,0.12)",  border: "rgba(6,182,212,0.3)",  icon: Phone,         label: "Phone Call" },
+  crash:             { color: "#f87171", bg: "rgba(239,68,68,0.12)",  border: "rgba(239,68,68,0.4)",  icon: Zap,           label: "Crash Alert" },
+  crash_alert:       { color: "#f87171", bg: "rgba(239,68,68,0.12)",  border: "rgba(239,68,68,0.4)",  icon: Zap,           label: "Crash Alert" },
+  bystander_ping:    { color: "#34d399", bg: "rgba(16,185,129,0.12)", border: "rgba(16,185,129,0.3)", icon: MapPin,        label: "Bystander Ping" },
+  bystander_emergency: { color: "#f87171", bg: "rgba(239,68,68,0.15)", border: "rgba(239,68,68,0.5)", icon: ShieldAlert,   label: "Bystander Emergency" },
+  broadcast:         { color: "#c084fc", bg: "rgba(168,85,247,0.12)", border: "rgba(168,85,247,0.3)", icon: Radio,         label: "Broadcast" },
+  admin_action:      { color: "#fbbf24", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.3)", icon: Shield,        label: "Admin Action" },
+};
+function eventCfg(type: string) {
+  const key = Object.keys(EVENT_CONFIG).find(k => type.toLowerCase().startsWith(k)) ?? "";
+  return EVENT_CONFIG[key] ?? { color: "#94a3b8", bg: "rgba(51,65,85,0.4)", border: "rgba(71,85,105,0.5)", icon: Activity, label: type.replace(/_/g, " ").toUpperCase() };
+}
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+function fmtMs(iso: string) {
+  const d = new Date(iso);
+  const ms = String(d.getMilliseconds()).padStart(3, "0");
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + `.${ms}`;
+}
 function daysUntilExpiry(deletedAt: string) {
   const holdEnd = new Date(new Date(deletedAt).getTime() + 30 * 24 * 60 * 60 * 1000);
   return Math.max(0, Math.ceil((holdEnd.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+function getTimeUntil(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return "Expired";
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return `${h}h ${m}m remaining`;
 }
 
 /* ─── Section card ───────────────────────────────────────────────────────── */
@@ -90,7 +122,6 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "radial-gradient(ellipse at center top, rgba(127,29,29,0.25) 0%, #0f172a 60%)" }}>
       <div className="w-full max-w-md">
-        {/* Crest */}
         <div className="flex flex-col items-center mb-8">
           <div className="relative mb-5">
             <div className="absolute inset-0 rounded-full animate-pulse" style={{ background: "rgba(239,68,68,0.2)", filter: "blur(20px)" }} />
@@ -105,8 +136,6 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
             <span className="text-red-300 text-xs">Access logged and audited — Authorized use only</span>
           </div>
         </div>
-
-        {/* Form card */}
         <div className="rounded-3xl p-8" style={{ background: "rgba(30,41,59,0.7)", border: "1px solid rgba(127,29,29,0.5)", backdropFilter: "blur(20px)" }}>
           <div className="mb-5">
             <label className="block text-slate-400 text-xs uppercase tracking-widest font-medium mb-2">Reason for Access</label>
@@ -119,7 +148,6 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
               style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.7)" }}
             />
           </div>
-
           <div className="mb-6">
             <label className="block text-slate-400 text-xs uppercase tracking-widest font-medium mb-2">Super-Admin Passcode</label>
             <div className="relative">
@@ -137,14 +165,12 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
               </button>
             </div>
           </div>
-
           {error && (
             <div className="flex items-center gap-2 mb-4 px-4 py-2.5 rounded-xl" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
               <AlertTriangle size={14} className="text-red-400 flex-shrink-0" />
               <span className="text-red-300 text-xs">{error}</span>
             </div>
           )}
-
           <button
             onClick={submit}
             disabled={loading}
@@ -153,7 +179,6 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
           >
             {loading ? <><Loader2 size={16} className="animate-spin" /> Verifying…</> : <><Lock size={16} /> Request Access</>}
           </button>
-
           <p className="text-slate-600 text-xs text-center mt-5 leading-relaxed">
             This panel is governed by ROKNE Privacy Policy and applicable data protection laws.
             Unauthorized access is a criminal offense.
@@ -164,31 +189,504 @@ function AccessBarrier({ onGranted }: { onGranted: () => void }) {
   );
 }
 
-/* ─── Scan History Map ───────────────────────────────────────────────────── */
-function ScanHistoryMap({ events }: { events: ScanEvent[] }) {
-  if (!events.length) return <p className="text-slate-600 text-xs italic">No scan events recorded.</p>;
+/* ─── Forensic Timeline (replaces ScanHistoryMap) ────────────────────────── */
+function ForensicTimeline({ logs, scanEvents }: { logs: InteractionLog[]; scanEvents: ScanEvent[] }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  /* Merge interaction logs + scan events into one timeline, newest first */
+  type TimelineEvent = {
+    id: string;
+    type: string;
+    message: string;
+    meta: Record<string, unknown> | null;
+    ts: string;
+    source: "log" | "scan";
+    ip?: string;
+  };
+
+  const events: TimelineEvent[] = [
+    ...logs.map(l => ({ id: l.id, type: l.type, message: l.message, meta: l.meta, ts: l.createdAt, source: "log" as const })),
+    ...scanEvents.map(s => ({ id: s.id, type: s.eventType, message: s.message, meta: null, ts: s.timestamp, source: "scan" as const, ip: s.ipAddress })),
+  ].sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime());
+
+  if (!events.length) {
+    return (
+      <div className="text-center py-8">
+        <Clock size={28} className="text-slate-700 mx-auto mb-2" />
+        <p className="text-slate-600 text-xs italic">No events recorded on this case.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-0 relative">
-      <div className="absolute left-4 top-5 bottom-5 w-px" style={{ background: "linear-gradient(180deg, rgba(239,68,68,0.6), rgba(239,68,68,0.1))" }} />
-      {events.map((e, i) => (
-        <div key={e.id} className="flex items-start gap-4 relative pb-4">
-          <div className="relative z-10 flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold text-white" style={{ background: i === 0 ? "#b91c1c" : "rgba(127,29,29,0.5)", border: `1px solid ${i === 0 ? "#ef4444" : "rgba(239,68,68,0.3)"}` }}>
-            {i + 1}
-          </div>
-          <div className="flex-1 pt-1">
-            <div className="flex items-center gap-2 mb-0.5">
-              <MapPin size={11} className="text-red-400" />
-              <span className="text-white text-xs font-semibold">{e.eventType.toUpperCase()} Event</span>
-              {i === 0 && <span className="px-2 py-0.5 rounded-full text-xs font-bold text-red-300" style={{ background: "rgba(239,68,68,0.12)" }}>MOST RECENT</span>}
+    <div className="relative pl-6">
+      {/* Vertical rail */}
+      <div className="absolute left-2.5 top-3 bottom-3 w-px" style={{ background: "linear-gradient(180deg, rgba(239,68,68,0.6) 0%, rgba(51,65,85,0.3) 100%)" }} />
+
+      <div className="space-y-1">
+        {events.map((ev, i) => {
+          const cfg = eventCfg(ev.type);
+          const IconComp = cfg.icon;
+          const expanded = expandedId === ev.id;
+          const hasMeta = ev.meta && Object.keys(ev.meta).length > 0;
+          return (
+            <div key={ev.id} className="relative">
+              {/* Dot on rail */}
+              <div className="absolute -left-6 top-3.5 flex items-center justify-center w-5 h-5 rounded-full z-10" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                <IconComp size={10} style={{ color: cfg.color }} />
+              </div>
+
+              <div
+                className="ml-2 rounded-xl transition-all cursor-pointer"
+                style={{ background: expanded ? cfg.bg : "rgba(15,23,42,0.5)", border: `1px solid ${expanded ? cfg.border : "rgba(51,65,85,0.35)"}`, marginBottom: 4 }}
+                onClick={() => setExpandedId(expanded ? null : ev.id)}
+              >
+                <div className="flex items-center gap-3 px-4 py-2.5">
+                  {/* Type badge */}
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase flex-shrink-0" style={{ color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                    {cfg.label}
+                  </span>
+                  {i === 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold text-red-300 flex-shrink-0" style={{ background: "rgba(239,68,68,0.12)" }}>LATEST</span>
+                  )}
+                  {/* Message preview */}
+                  <p className="text-slate-300 text-xs flex-1 truncate">{ev.message}</p>
+                  {/* ms timestamp */}
+                  <span className="text-slate-600 text-xs font-mono flex-shrink-0 hidden sm:block">{fmtMs(ev.ts)}</span>
+                  {(hasMeta || ev.ip) && (
+                    <span className="text-slate-600 flex-shrink-0">{expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</span>
+                  )}
+                </div>
+
+                {/* Expanded detail */}
+                {expanded && (
+                  <div className="px-4 pb-3 space-y-2">
+                    {/* Always show full ms timestamp */}
+                    <div className="flex items-center gap-2">
+                      <Clock size={11} className="text-slate-500" />
+                      <span className="text-slate-400 text-xs font-mono">{fmtMs(ev.ts)}</span>
+                      <span className="text-slate-600 text-xs">(UTC{new Date(ev.ts).getTimezoneOffset() >= 0 ? "-" : "+"}{Math.abs(new Date(ev.ts).getTimezoneOffset() / 60)})</span>
+                    </div>
+
+                    {ev.ip && (
+                      <div className="flex items-center gap-2">
+                        <Wifi size={11} className="text-slate-500" />
+                        <span className="text-slate-400 text-xs font-mono">{ev.ip}</span>
+                      </div>
+                    )}
+
+                    {ev.meta && Object.keys(ev.meta).length > 0 && (
+                      <div className="rounded-lg px-3 py-2" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(51,65,85,0.4)" }}>
+                        <p className="text-slate-500 text-xs uppercase tracking-widest mb-1.5 font-medium">Attached Metadata</p>
+                        {Object.entries(ev.meta).map(([k, v]) => (
+                          <div key={k} className="flex items-start gap-3 py-1" style={{ borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+                            <span className="text-slate-600 text-xs w-28 flex-shrink-0 font-mono">{k}</span>
+                            <span className="text-slate-300 text-xs font-mono break-all">{JSON.stringify(v)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* GPS from meta if present */}
+                    {ev.meta?.["lat"] && ev.meta?.["lon"] && (
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}>
+                        <Navigation size={11} className="text-emerald-400 flex-shrink-0" />
+                        <span className="text-emerald-300 text-xs font-mono">
+                          {Number(ev.meta["lat"]).toFixed(6)}, {Number(ev.meta["lon"]).toFixed(6)}
+                          {ev.meta["accuracy"] && <span className="text-emerald-500 ml-2">± {ev.meta["accuracy"]}m</span>}
+                        </span>
+                        <a
+                          href={`https://maps.google.com/?q=${ev.meta["lat"]},${ev.meta["lon"]}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-auto text-emerald-400 text-xs hover:text-emerald-300 flex-shrink-0"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          Open Map →
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-            <p className="text-slate-400 text-xs">{e.message.slice(0, 120)}</p>
-            <div className="flex items-center gap-4 mt-1">
-              <span className="text-slate-600 text-xs font-mono">{e.ipAddress ?? "IP unavailable"}</span>
-              <span className="text-slate-600 text-xs">{fmtDate(e.timestamp)}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Forensic Metadata Card ─────────────────────────────────────────────── */
+function ForensicMetadataCard({ logs, scanEvents }: { logs: InteractionLog[]; scanEvents: ScanEvent[] }) {
+  const [open, setOpen] = useState(false);
+
+  /* Extract all unique IPs */
+  const ips = new Set<string>();
+  logs.forEach(l => {
+    const m = l.meta;
+    if (!m) return;
+    for (const key of ["ip", "ipAddress", "ip_address", "clientIp"]) {
+      if (typeof m[key] === "string") ips.add(m[key] as string);
+    }
+  });
+  scanEvents.forEach(s => { if (s.ipAddress) ips.add(s.ipAddress); });
+
+  /* Extract GPS points */
+  interface GpsPoint { lat: number; lon: number; accuracy?: number; ts: string; type: string }
+  const gpsPoints: GpsPoint[] = logs
+    .filter(l => l.meta?.["lat"] && l.meta?.["lon"])
+    .map(l => ({
+      lat: Number(l.meta!["lat"]),
+      lon: Number(l.meta!["lon"]),
+      accuracy: l.meta!["accuracy"] ? Number(l.meta!["accuracy"]) : undefined,
+      ts: l.createdAt,
+      type: l.type,
+    }));
+
+  /* Extract user-agent / device info */
+  const userAgents = new Set<string>();
+  const deviceModels = new Set<string>();
+  logs.forEach(l => {
+    const m = l.meta;
+    if (!m) return;
+    for (const key of ["userAgent", "user_agent", "ua"]) {
+      if (typeof m[key] === "string") userAgents.add(m[key] as string);
+    }
+    for (const key of ["deviceModel", "device_model", "device"]) {
+      if (typeof m[key] === "string") deviceModels.add(m[key] as string);
+    }
+  });
+
+  const eventCounts = logs.reduce<Record<string, number>>((acc, l) => {
+    acc[l.type] = (acc[l.type] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(30,41,59,0.5)", border: "1px solid rgba(51,65,85,0.6)" }}>
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="w-full flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-800/30"
+        style={{ borderBottom: open ? "1px solid rgba(51,65,85,0.5)" : "none", background: "rgba(15,23,42,0.4)" }}
+      >
+        <Cpu size={15} className="text-indigo-400" />
+        <span className="text-white font-semibold text-sm">Technical Forensic Metadata</span>
+        <span className="text-slate-500 text-xs ml-1">(hidden by default)</span>
+        <span className="ml-auto text-slate-500">{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+      </button>
+
+      {open && (
+        <div className="p-5 space-y-5">
+          {/* IP Addresses */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Wifi size={13} className="text-indigo-400" />
+              <p className="text-slate-400 text-xs uppercase tracking-widest font-medium">IP Addresses ({ips.size})</p>
+            </div>
+            {ips.size === 0
+              ? <p className="text-slate-600 text-xs italic">No IP addresses captured in events.</p>
+              : <div className="flex flex-wrap gap-2">
+                {[...ips].map(ip => (
+                  <span key={ip} className="px-3 py-1.5 rounded-lg text-xs font-mono" style={{ background: "rgba(79,70,229,0.1)", border: "1px solid rgba(79,70,229,0.25)", color: "#a5b4fc" }}>{ip}</span>
+                ))}
+              </div>}
+          </div>
+
+          {/* Device / OS */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Cpu size={13} className="text-indigo-400" />
+              <p className="text-slate-400 text-xs uppercase tracking-widest font-medium">Device & OS</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="px-4 py-3 rounded-xl" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(51,65,85,0.5)" }}>
+                <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">Device Model</p>
+                <p className="text-slate-300 text-xs font-mono">{[...deviceModels][0] ?? <span className="italic text-slate-600">Not captured — enable device logging</span>}</p>
+              </div>
+              <div className="px-4 py-3 rounded-xl" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(51,65,85,0.5)" }}>
+                <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">User Agent</p>
+                <p className="text-slate-300 text-xs font-mono break-all">{[...userAgents][0] ?? <span className="italic text-slate-600">Not captured</span>}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* GPS coordinates */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Navigation size={13} className="text-indigo-400" />
+              <p className="text-slate-400 text-xs uppercase tracking-widest font-medium">Last Known GPS Coordinates ({gpsPoints.length} fix{gpsPoints.length !== 1 ? "es" : ""})</p>
+            </div>
+            {gpsPoints.length === 0
+              ? <p className="text-slate-600 text-xs italic">No GPS coordinates captured in events. Crash alerts include GPS when location is shared.</p>
+              : <div className="space-y-2">
+                {gpsPoints.slice(0, 5).map((pt, i) => (
+                  <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-xl" style={{ background: "rgba(16,185,129,0.07)", border: "1px solid rgba(16,185,129,0.2)" }}>
+                    <Navigation size={12} className="text-emerald-400 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-emerald-300 text-xs font-mono">
+                        {pt.lat.toFixed(6)}, {pt.lon.toFixed(6)}
+                        {pt.accuracy !== undefined && <span className="text-emerald-500 ml-2">accurate within {pt.accuracy}m</span>}
+                      </p>
+                      <p className="text-slate-500 text-xs">{fmtMs(pt.ts)} · <span className="font-bold uppercase text-slate-400">{pt.type}</span></p>
+                    </div>
+                    <a href={`https://maps.google.com/?q=${pt.lat},${pt.lon}`} target="_blank" rel="noopener noreferrer" className="text-emerald-400 text-xs hover:text-emerald-300 flex-shrink-0">
+                      Map →
+                    </a>
+                  </div>
+                ))}
+              </div>}
+          </div>
+
+          {/* Event frequency */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Activity size={13} className="text-indigo-400" />
+              <p className="text-slate-400 text-xs uppercase tracking-widest font-medium">Event Frequency Breakdown</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(eventCounts).sort(([, a], [, b]) => b - a).map(([type, count]) => {
+                const cfg = eventCfg(type);
+                return (
+                  <div key={type} className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                    <span className="text-xs font-bold" style={{ color: cfg.color }}>{count}</span>
+                    <span className="text-xs uppercase tracking-wide" style={{ color: cfg.color }}>{type.replace(/_/g, " ")}</span>
+                  </div>
+                );
+              })}
+              {Object.keys(eventCounts).length === 0 && <p className="text-slate-600 text-xs italic">No events recorded.</p>}
             </div>
           </div>
         </div>
-      ))}
+      )}
+    </div>
+  );
+}
+
+/* ─── LE Access Token Generator ──────────────────────────────────────────── */
+function LeTokenGenerator({ userId }: { userId: string }) {
+  const [token, setToken] = useState<LeToken | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+
+  async function generate() {
+    setLoading(true); setError("");
+    try {
+      const r = await fetch(`${BASE}/api/admin/confidential/case/${userId}/access-token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: "{}",
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setToken(data);
+      } else {
+        const e = await r.json();
+        setError(e.error ?? "Failed to generate token.");
+      }
+    } catch { setError("Network error."); }
+    finally { setLoading(false); }
+  }
+
+  const caseUrl = token
+    ? `${window.location.origin}${BASE}/api/legal/case/${token.token}`
+    : "";
+
+  function copy() {
+    if (!caseUrl) return;
+    navigator.clipboard.writeText(caseUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    });
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl overflow-hidden" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(79,70,229,0.3)" }}>
+      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: token ? "1px solid rgba(79,70,229,0.25)" : "none", background: "rgba(30,41,59,0.4)" }}>
+        <Key size={14} className="text-indigo-400" />
+        <span className="text-white font-semibold text-sm">Law Enforcement Access Token</span>
+        <span className="text-slate-500 text-xs ml-1">— 24h expiry · Read-only</span>
+        {!token && (
+          <button
+            onClick={generate}
+            disabled={loading}
+            className="ml-auto flex items-center gap-2 px-4 py-1.5 rounded-xl text-white text-xs font-bold transition-all"
+            style={{ background: loading ? "rgba(30,41,59,0.6)" : "linear-gradient(135deg, #3730a3, #4f46e5)", border: "1px solid rgba(99,102,241,0.5)", cursor: loading ? "not-allowed" : "pointer", boxShadow: loading ? "none" : "0 0 12px rgba(79,70,229,0.3)" }}
+          >
+            {loading ? <><Loader2 size={12} className="animate-spin" /> Generating…</> : <><Key size={12} /> Generate 24h Police Access Token</>}
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 m-4 px-4 py-2.5 rounded-xl" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)" }}>
+          <AlertTriangle size={13} className="text-red-400" />
+          <span className="text-red-300 text-xs">{error}</span>
+        </div>
+      )}
+
+      {token && (
+        <div className="p-5 space-y-4">
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
+            <CheckCircle2 size={14} className="text-emerald-400 flex-shrink-0" />
+            <div>
+              <p className="text-emerald-300 text-xs font-bold">Access token generated</p>
+              <p className="text-slate-500 text-xs">Subject: <span className="text-slate-300">{token.subjectName ?? "Unknown"}</span> · {getTimeUntil(token.expiresAt)}</p>
+            </div>
+            <button onClick={() => setToken(null)} className="ml-auto text-slate-500 hover:text-slate-300"><X size={14} /></button>
+          </div>
+
+          <div>
+            <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Shareable Police URL (expires {fmtDate(token.expiresAt)})</p>
+            <div className="flex items-center gap-2 px-4 py-3 rounded-xl" style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}>
+              <span className="text-slate-400 text-xs font-mono flex-1 break-all">{caseUrl}</span>
+              <button
+                onClick={copy}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold flex-shrink-0 transition-all"
+                style={{ background: copied ? "rgba(16,185,129,0.15)" : "rgba(79,70,229,0.15)", border: `1px solid ${copied ? "rgba(16,185,129,0.3)" : "rgba(79,70,229,0.3)"}`, color: copied ? "#34d399" : "#818cf8" }}
+              >
+                {copied ? <><CheckCircle2 size={11} /> Copied!</> : <><Copy size={11} /> Copy</>}
+              </button>
+            </div>
+            <p className="text-slate-600 text-xs mt-2">This URL grants read-only access to the case identity, vehicles, and interactions. Medical and emergency contact data are excluded.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Evidence Image Archive ─────────────────────────────────────────────── */
+function ImageArchive({ userId }: { userId: string }) {
+  const [selectedImage, setSelectedImage] = useState<{ id: string; dataUri: string; exifData: Record<string, unknown> | null; lat: string | null; lon: string | null; accuracy: string | null; capturedAt: string } | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const { data: images = [], isLoading } = useQuery<ScanImage[]>({
+    queryKey: ["scan-images", userId],
+    queryFn: async () => {
+      const r = await fetch(`${BASE}/api/admin/scan-images/${userId}`, { credentials: "include" });
+      return r.ok ? r.json() : [];
+    },
+  });
+
+  async function viewImage(imageId: string) {
+    if (loadingId) return;
+    setLoadingId(imageId);
+    try {
+      const r = await fetch(`${BASE}/api/admin/scan-images/${userId}/${imageId}`, { credentials: "include" });
+      if (r.ok) setSelectedImage(await r.json());
+    } finally { setLoadingId(null); }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(30,41,59,0.5)", border: "1px solid rgba(51,65,85,0.6)" }}>
+        <div className="flex items-center gap-3 px-5 py-3.5" style={{ background: "rgba(15,23,42,0.4)" }}>
+          <Image size={15} className="text-red-400" />
+          <span className="text-white font-semibold text-sm">Evidence Photo Archive</span>
+        </div>
+        <div className="flex items-center justify-center py-10">
+          <Loader2 size={18} className="text-slate-500 animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(30,41,59,0.5)", border: "1px solid rgba(51,65,85,0.6)" }}>
+      <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.5)", background: "rgba(15,23,42,0.4)" }}>
+        <Camera size={15} className="text-red-400" />
+        <span className="text-white font-semibold text-sm">Evidence Photo Archive</span>
+        <span className="ml-auto px-2.5 py-0.5 rounded-full text-xs font-bold text-red-300" style={{ background: "rgba(239,68,68,0.12)" }}>{images.length}</span>
+      </div>
+
+      <div className="p-5">
+        {images.length === 0 ? (
+          <div className="text-center py-8">
+            <Camera size={28} className="text-slate-700 mx-auto mb-2" />
+            <p className="text-slate-500 text-sm">No evidence photos on file</p>
+            <p className="text-slate-700 text-xs mt-1">Photos taken during bystander scans appear here with EXIF metadata intact</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {images.map(img => (
+              <button
+                key={img.id}
+                onClick={() => viewImage(img.id)}
+                className="relative rounded-xl overflow-hidden text-left transition-all hover:scale-105"
+                style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", aspectRatio: "4/3" }}
+              >
+                {loadingId === img.id
+                  ? <div className="absolute inset-0 flex items-center justify-center"><Loader2 size={18} className="text-slate-400 animate-spin" /></div>
+                  : <div className="absolute inset-0 flex items-center justify-center">
+                    <Camera size={22} className="text-slate-600" />
+                  </div>}
+                <div className="absolute bottom-0 inset-x-0 px-2 py-1.5" style={{ background: "linear-gradient(0deg, rgba(15,23,42,0.95) 0%, transparent 100%)" }}>
+                  {img.lat && img.lon && (
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <Navigation size={9} className="text-emerald-400" />
+                      <span className="text-emerald-300 text-xs font-mono">{Number(img.lat).toFixed(4)},{Number(img.lon).toFixed(4)}</span>
+                    </div>
+                  )}
+                  <p className="text-slate-400 text-xs truncate">{fmtDate(img.capturedAt)}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Full image viewer */}
+        {selectedImage && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.85)", backdropFilter: "blur(8px)" }}>
+            <div className="w-full max-w-2xl rounded-3xl overflow-hidden" style={{ background: "rgba(15,23,42,0.98)", border: "1px solid rgba(51,65,85,0.7)" }}>
+              <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid rgba(51,65,85,0.5)" }}>
+                <div className="flex items-center gap-2">
+                  <Camera size={16} className="text-red-400" />
+                  <span className="text-white font-semibold text-sm">Evidence Photo — EXIF Verified</span>
+                </div>
+                <button onClick={() => setSelectedImage(null)} className="text-slate-500 hover:text-white"><X size={18} /></button>
+              </div>
+              <div className="p-5 space-y-4">
+                <img src={selectedImage.dataUri} alt="Evidence" className="w-full rounded-2xl object-contain max-h-96" style={{ background: "rgba(0,0,0,0.3)" }} />
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 mb-2">
+                    <FileText size={13} className="text-indigo-400" />
+                    <p className="text-slate-400 text-xs uppercase tracking-widest font-medium">EXIF Metadata</p>
+                  </div>
+                  {selectedImage.lat && selectedImage.lon && (
+                    <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}>
+                      <Navigation size={12} className="text-emerald-400" />
+                      <span className="text-emerald-300 text-xs font-mono">
+                        {Number(selectedImage.lat).toFixed(6)}, {Number(selectedImage.lon).toFixed(6)}
+                        {selectedImage.accuracy && <span className="text-emerald-500 ml-2">accurate within {selectedImage.accuracy}m</span>}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-3 py-2" style={{ borderBottom: "1px solid rgba(51,65,85,0.25)" }}>
+                    <span className="text-slate-500 text-xs w-28 flex-shrink-0">Captured</span>
+                    <span className="text-slate-200 text-xs font-mono">{fmtMs(selectedImage.capturedAt)}</span>
+                  </div>
+                  {selectedImage.exifData && Object.keys(selectedImage.exifData).length > 0 && (
+                    <div className="rounded-xl px-4 py-3" style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(51,65,85,0.5)" }}>
+                      {Object.entries(selectedImage.exifData).slice(0, 20).map(([k, v]) => (
+                        <div key={k} className="flex items-start gap-3 py-1.5" style={{ borderBottom: "1px solid rgba(51,65,85,0.2)" }}>
+                          <span className="text-slate-500 text-xs w-36 flex-shrink-0 font-mono">{k}</span>
+                          <span className="text-slate-300 text-xs font-mono break-all">{JSON.stringify(v)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {(!selectedImage.exifData || Object.keys(selectedImage.exifData).length === 0) && (
+                    <p className="text-slate-600 text-xs italic">No EXIF data embedded. Photo was captured without location/device metadata.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -339,7 +837,7 @@ export function Confidential() {
           <div className="flex items-center gap-3 mb-5">
             <Search size={16} className="text-red-400" />
             <h2 className="text-white font-semibold">Evidence Search</h2>
-            <span className="text-slate-500 text-xs">Search by license plate, serial ID, or transaction ID</span>
+            <span className="text-slate-500 text-xs">Search by license plate, serial ID, name, or transaction ID</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <div className="md:col-span-2">
@@ -349,7 +847,7 @@ export function Confidential() {
                 onChange={e => setSearchReason(e.target.value)}
                 placeholder="Legal case / request reason"
                 className="w-full rounded-xl px-4 py-3 text-white placeholder-slate-600 text-sm outline-none focus:ring-2 transition-all"
-                style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)", focusRingColor: "rgba(239,68,68,0.4)" }}
+                style={{ background: "rgba(15,23,42,0.7)", border: "1px solid rgba(51,65,85,0.6)" }}
               />
             </div>
             <div className="md:col-span-3 relative">
@@ -369,7 +867,6 @@ export function Confidential() {
           {/* Search results */}
           {searchResults && (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Matched users */}
               {searchResults.users.length > 0 && (
                 <div>
                   <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Matched Subjects ({searchResults.users.length})</p>
@@ -390,7 +887,6 @@ export function Confidential() {
                   </div>
                 </div>
               )}
-              {/* Matched vehicles */}
               {searchResults.vehicles.length > 0 && (
                 <div>
                   <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Matched Vehicles ({searchResults.vehicles.length})</p>
@@ -409,7 +905,6 @@ export function Confidential() {
                   </div>
                 </div>
               )}
-              {/* Matched orders */}
               {searchResults.orders.length > 0 && (
                 <div>
                   <p className="text-slate-500 text-xs uppercase tracking-widest mb-2 font-medium">Matched Transactions ({searchResults.orders.length})</p>
@@ -446,7 +941,7 @@ export function Confidential() {
 
         {/* Case File View */}
         {activeCase && !caseLoading && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* Case header */}
             <div className="rounded-3xl p-6" style={{ background: "linear-gradient(135deg, rgba(127,29,29,0.3) 0%, rgba(30,41,59,0.6) 100%)", border: "1px solid rgba(239,68,68,0.4)" }}>
               <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -466,7 +961,6 @@ export function Confidential() {
                   </div>
                 </div>
 
-                {/* Evidence preservation warning */}
                 {activeCase.user.deletedAt && (
                   <div className="flex items-start gap-3 px-4 py-3 rounded-2xl" style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.4)" }}>
                     <AlertTriangle size={18} className="text-amber-400 flex-shrink-0 mt-0.5" />
@@ -478,7 +972,6 @@ export function Confidential() {
                   </div>
                 )}
 
-                {/* Export button */}
                 <button
                   onClick={() => exportCase(activeCase.user.id)}
                   disabled={exportLoading}
@@ -489,11 +982,13 @@ export function Confidential() {
                   Generate Legal Evidence Packet
                 </button>
               </div>
+
+              {/* LE Access Token Generator */}
+              <LeTokenGenerator userId={activeCase.user.id} />
             </div>
 
             {/* Case data grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {/* Identity */}
               <Section icon={<User size={15} />} title="Subject Identity">
                 <div>
                   <InfoRow label="Full Name" value={activeCase.user.name} />
@@ -506,7 +1001,6 @@ export function Confidential() {
                 </div>
               </Section>
 
-              {/* Medical */}
               <Section icon={<Heart size={15} />} title="Medical Information">
                 {activeCase.medical ? (
                   <>
@@ -517,7 +1011,6 @@ export function Confidential() {
                 ) : <p className="text-slate-600 text-xs italic">No medical information on file.</p>}
               </Section>
 
-              {/* Vehicles */}
               <Section icon={<Car size={15} />} title="Registered Vehicles" badge={activeCase.vehicles.length}>
                 {activeCase.vehicles.length === 0
                   ? <p className="text-slate-600 text-xs italic">No vehicles registered.</p>
@@ -537,7 +1030,6 @@ export function Confidential() {
                   </div>}
               </Section>
 
-              {/* Emergency contacts */}
               <Section icon={<Phone size={15} />} title="Emergency Contacts" badge={activeCase.emergencyContacts.length}>
                 {activeCase.emergencyContacts.length === 0
                   ? <p className="text-slate-600 text-xs italic">No ICE contacts on file.</p>
@@ -584,33 +1076,16 @@ export function Confidential() {
               </Section>
             )}
 
-            {/* Scan history map */}
-            <Section icon={<MapPin size={15} />} title="Tag Scan & Bystander Location History" badge={activeCase.scanHistory.length}>
-              {activeCase.scanHistory.length === 0
-                ? <div className="text-center py-6"><MapPin size={24} className="text-slate-700 mx-auto mb-2" /><p className="text-slate-600 text-xs">No scan events linked to this subject's vehicles.</p></div>
-                : <ScanHistoryMap events={activeCase.scanHistory} />}
+            {/* Forensic Metadata (hidden by default) */}
+            <ForensicMetadataCard logs={activeCase.interactionLogs} scanEvents={activeCase.scanHistory} />
+
+            {/* Forensic Timeline */}
+            <Section icon={<Clock size={15} />} title="Forensic Event Timeline" badge={activeCase.interactionLogs.length + activeCase.scanHistory.length}>
+              <ForensicTimeline logs={activeCase.interactionLogs} scanEvents={activeCase.scanHistory} />
             </Section>
 
-            {/* Interaction logs */}
-            <Section icon={<Activity size={15} />} title="Bystander & System Interaction Logs" badge={activeCase.interactionLogs.length}>
-              {activeCase.interactionLogs.length === 0
-                ? <p className="text-slate-600 text-xs italic text-center py-4">No interaction logs found.</p>
-                : <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                  {activeCase.interactionLogs.map((l, i) => (
-                    <div key={l.id} className="flex items-start gap-3 px-3 py-2.5 rounded-xl" style={{ background: "rgba(15,23,42,0.5)", border: "1px solid rgba(51,65,85,0.4)" }}>
-                      <span className="text-slate-600 text-xs font-mono pt-0.5 flex-shrink-0">{String(i + 1).padStart(3, "0")}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                          <span className="text-red-400 text-xs font-bold uppercase">{l.type}</span>
-                          <span className="text-slate-500 text-xs">{fmtDate(l.createdAt)}</span>
-                        </div>
-                        <p className="text-slate-300 text-xs break-words">{l.message}</p>
-                        {l.meta && <p className="text-slate-600 text-xs font-mono mt-0.5 truncate">{JSON.stringify(l.meta).slice(0, 120)}</p>}
-                      </div>
-                    </div>
-                  ))}
-                </div>}
-            </Section>
+            {/* Evidence Photo Archive */}
+            {activeCaseUserId && <ImageArchive userId={activeCaseUserId} />}
           </div>
         )}
 

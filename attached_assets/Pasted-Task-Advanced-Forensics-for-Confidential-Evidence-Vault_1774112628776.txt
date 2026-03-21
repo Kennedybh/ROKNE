@@ -1,0 +1,37 @@
+Task: Advanced Forensics for Confidential Evidence Vault
+
+1. The Incident Reconstruction Timeline:
+
+Create a Visual Timeline component (like a Gantt chart or vertical axis).
+
+Logic: When searching for a License Plate, the admin can select a time window (e.g., "Oct 26, 2-3 PM").
+
+Display: The timeline must aggregate and visually plot every single data point from that car, the owner, and any bystanders who scanned it within that hour.
+
+Data Points: GPS pings, "Scanner" snapshots, chat messages, SOS triggers, and even "Device ID" (IMEI) connections.
+
+Why it helps: This allows an investigator to "replay" the crime precisely as it happened, millisecond by millisecond.
+
+2. Certified Digital Watermarking:
+
+The Feature: Implement an automated Cryptographic Hash/Watermark for every single "Snapshot" taken by the Bystander Portal.
+
+Display: In the vault, show the original photo and its unique SHA-256 hash.
+
+Why it helps: In court, defense attorneys will try to claim evidence was photoshopped. This hash is a mathematical "receipt" proving the photo is identical to when it was first taken, making it admissible in court.
+
+3. Interoperability & The "Law Enforcement Portal" (LEP):
+
+Instead of you emailing PDFs, create a Law Enforcement Secure Access Key system.
+
+UI: A button that generates a temporary, encrypted, read-only link to only the data related to that one license plate for a verified case number.
+
+Security: The link automatically expires in 24 or 48 hours and logs every click, ensuring police get the data they need quickly while keeping the main "God Mode" password safe.
+
+4. Community-Based "Guardian" Network:
+
+Add a "Guardian Search" feature within the vault.
+
+How it works: If a serious crime (like a child abduction or high-speed chase) occurs, this allows an admin to identify other different ROKNE users who were in that 100-meter radius at that exact time.
+
+Action: You can securely and legally send a one-time message asking them to check their dashcams or if they saw anything, effectively turning the ROKNE community into hundreds of potential eyes on the street.
