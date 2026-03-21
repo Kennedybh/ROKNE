@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/store/auth-context';
 import { Link } from 'wouter';
-import { Eye, EyeOff, CheckCircle2, Loader2, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, Loader2, ChevronDown, Search } from 'lucide-react';
 
 const INDIGO = '#4F46E5';
 const TEXT   = '#0F172A';
@@ -47,22 +47,273 @@ function TextInput({ type = 'text', placeholder, value, onChange, style }: {
   );
 }
 
+/* ── Comprehensive country list (flag · name · dial code) ─── */
+interface Country { code: string; name: string; dial: string; flag: string }
+const COUNTRIES: Country[] = [
+  { code: 'AF', name: 'Afghanistan',           dial: '+93',  flag: '🇦🇫' },
+  { code: 'AL', name: 'Albania',               dial: '+355', flag: '🇦🇱' },
+  { code: 'DZ', name: 'Algeria',               dial: '+213', flag: '🇩🇿' },
+  { code: 'AR', name: 'Argentina',             dial: '+54',  flag: '🇦🇷' },
+  { code: 'AU', name: 'Australia',             dial: '+61',  flag: '🇦🇺' },
+  { code: 'AT', name: 'Austria',               dial: '+43',  flag: '🇦🇹' },
+  { code: 'BH', name: 'Bahrain',               dial: '+973', flag: '🇧🇭' },
+  { code: 'BD', name: 'Bangladesh',            dial: '+880', flag: '🇧🇩' },
+  { code: 'BE', name: 'Belgium',               dial: '+32',  flag: '🇧🇪' },
+  { code: 'BR', name: 'Brazil',                dial: '+55',  flag: '🇧🇷' },
+  { code: 'BN', name: 'Brunei',                dial: '+673', flag: '🇧🇳' },
+  { code: 'BG', name: 'Bulgaria',              dial: '+359', flag: '🇧🇬' },
+  { code: 'CA', name: 'Canada',                dial: '+1',   flag: '🇨🇦' },
+  { code: 'CL', name: 'Chile',                 dial: '+56',  flag: '🇨🇱' },
+  { code: 'CN', name: 'China',                 dial: '+86',  flag: '🇨🇳' },
+  { code: 'CO', name: 'Colombia',              dial: '+57',  flag: '🇨🇴' },
+  { code: 'HR', name: 'Croatia',               dial: '+385', flag: '🇭🇷' },
+  { code: 'CY', name: 'Cyprus',                dial: '+357', flag: '🇨🇾' },
+  { code: 'CZ', name: 'Czech Republic',        dial: '+420', flag: '🇨🇿' },
+  { code: 'DK', name: 'Denmark',               dial: '+45',  flag: '🇩🇰' },
+  { code: 'EG', name: 'Egypt',                 dial: '+20',  flag: '🇪🇬' },
+  { code: 'EE', name: 'Estonia',               dial: '+372', flag: '🇪🇪' },
+  { code: 'ET', name: 'Ethiopia',              dial: '+251', flag: '🇪🇹' },
+  { code: 'FI', name: 'Finland',               dial: '+358', flag: '🇫🇮' },
+  { code: 'FR', name: 'France',                dial: '+33',  flag: '🇫🇷' },
+  { code: 'DE', name: 'Germany',               dial: '+49',  flag: '🇩🇪' },
+  { code: 'GH', name: 'Ghana',                 dial: '+233', flag: '🇬🇭' },
+  { code: 'GR', name: 'Greece',                dial: '+30',  flag: '🇬🇷' },
+  { code: 'HK', name: 'Hong Kong',             dial: '+852', flag: '🇭🇰' },
+  { code: 'HU', name: 'Hungary',               dial: '+36',  flag: '🇭🇺' },
+  { code: 'IN', name: 'India',                 dial: '+91',  flag: '🇮🇳' },
+  { code: 'ID', name: 'Indonesia',             dial: '+62',  flag: '🇮🇩' },
+  { code: 'IQ', name: 'Iraq',                  dial: '+964', flag: '🇮🇶' },
+  { code: 'IE', name: 'Ireland',               dial: '+353', flag: '🇮🇪' },
+  { code: 'IL', name: 'Israel',                dial: '+972', flag: '🇮🇱' },
+  { code: 'IT', name: 'Italy',                 dial: '+39',  flag: '🇮🇹' },
+  { code: 'JM', name: 'Jamaica',               dial: '+1876',flag: '🇯🇲' },
+  { code: 'JP', name: 'Japan',                 dial: '+81',  flag: '🇯🇵' },
+  { code: 'JO', name: 'Jordan',                dial: '+962', flag: '🇯🇴' },
+  { code: 'KZ', name: 'Kazakhstan',            dial: '+7',   flag: '🇰🇿' },
+  { code: 'KE', name: 'Kenya',                 dial: '+254', flag: '🇰🇪' },
+  { code: 'KW', name: 'Kuwait',                dial: '+965', flag: '🇰🇼' },
+  { code: 'LB', name: 'Lebanon',               dial: '+961', flag: '🇱🇧' },
+  { code: 'LY', name: 'Libya',                 dial: '+218', flag: '🇱🇾' },
+  { code: 'LT', name: 'Lithuania',             dial: '+370', flag: '🇱🇹' },
+  { code: 'LU', name: 'Luxembourg',            dial: '+352', flag: '🇱🇺' },
+  { code: 'MY', name: 'Malaysia',              dial: '+60',  flag: '🇲🇾' },
+  { code: 'MV', name: 'Maldives',              dial: '+960', flag: '🇲🇻' },
+  { code: 'MT', name: 'Malta',                 dial: '+356', flag: '🇲🇹' },
+  { code: 'MX', name: 'Mexico',                dial: '+52',  flag: '🇲🇽' },
+  { code: 'MA', name: 'Morocco',               dial: '+212', flag: '🇲🇦' },
+  { code: 'NP', name: 'Nepal',                 dial: '+977', flag: '🇳🇵' },
+  { code: 'NL', name: 'Netherlands',           dial: '+31',  flag: '🇳🇱' },
+  { code: 'NZ', name: 'New Zealand',           dial: '+64',  flag: '🇳🇿' },
+  { code: 'NG', name: 'Nigeria',               dial: '+234', flag: '🇳🇬' },
+  { code: 'NO', name: 'Norway',                dial: '+47',  flag: '🇳🇴' },
+  { code: 'OM', name: 'Oman',                  dial: '+968', flag: '🇴🇲' },
+  { code: 'PK', name: 'Pakistan',              dial: '+92',  flag: '🇵🇰' },
+  { code: 'PH', name: 'Philippines',           dial: '+63',  flag: '🇵🇭' },
+  { code: 'PL', name: 'Poland',                dial: '+48',  flag: '🇵🇱' },
+  { code: 'PT', name: 'Portugal',              dial: '+351', flag: '🇵🇹' },
+  { code: 'QA', name: 'Qatar',                 dial: '+974', flag: '🇶🇦' },
+  { code: 'RO', name: 'Romania',               dial: '+40',  flag: '🇷🇴' },
+  { code: 'RU', name: 'Russia',                dial: '+7',   flag: '🇷🇺' },
+  { code: 'SA', name: 'Saudi Arabia',          dial: '+966', flag: '🇸🇦' },
+  { code: 'SN', name: 'Senegal',               dial: '+221', flag: '🇸🇳' },
+  { code: 'RS', name: 'Serbia',                dial: '+381', flag: '🇷🇸' },
+  { code: 'SG', name: 'Singapore',             dial: '+65',  flag: '🇸🇬' },
+  { code: 'SK', name: 'Slovakia',              dial: '+421', flag: '🇸🇰' },
+  { code: 'ZA', name: 'South Africa',          dial: '+27',  flag: '🇿🇦' },
+  { code: 'KR', name: 'South Korea',           dial: '+82',  flag: '🇰🇷' },
+  { code: 'ES', name: 'Spain',                 dial: '+34',  flag: '🇪🇸' },
+  { code: 'LK', name: 'Sri Lanka',             dial: '+94',  flag: '🇱🇰' },
+  { code: 'SE', name: 'Sweden',                dial: '+46',  flag: '🇸🇪' },
+  { code: 'CH', name: 'Switzerland',           dial: '+41',  flag: '🇨🇭' },
+  { code: 'SY', name: 'Syria',                 dial: '+963', flag: '🇸🇾' },
+  { code: 'TW', name: 'Taiwan',                dial: '+886', flag: '🇹🇼' },
+  { code: 'TZ', name: 'Tanzania',              dial: '+255', flag: '🇹🇿' },
+  { code: 'TH', name: 'Thailand',              dial: '+66',  flag: '🇹🇭' },
+  { code: 'TN', name: 'Tunisia',               dial: '+216', flag: '🇹🇳' },
+  { code: 'TR', name: 'Turkey',                dial: '+90',  flag: '🇹🇷' },
+  { code: 'UG', name: 'Uganda',                dial: '+256', flag: '🇺🇬' },
+  { code: 'UA', name: 'Ukraine',               dial: '+380', flag: '🇺🇦' },
+  { code: 'AE', name: 'United Arab Emirates',  dial: '+971', flag: '🇦🇪' },
+  { code: 'GB', name: 'United Kingdom',        dial: '+44',  flag: '🇬🇧' },
+  { code: 'US', name: 'United States',         dial: '+1',   flag: '🇺🇸' },
+  { code: 'UY', name: 'Uruguay',               dial: '+598', flag: '🇺🇾' },
+  { code: 'UZ', name: 'Uzbekistan',            dial: '+998', flag: '🇺🇿' },
+  { code: 'VE', name: 'Venezuela',             dial: '+58',  flag: '🇻🇪' },
+  { code: 'VN', name: 'Vietnam',               dial: '+84',  flag: '🇻🇳' },
+  { code: 'YE', name: 'Yemen',                 dial: '+967', flag: '🇾🇪' },
+  { code: 'ZM', name: 'Zambia',                dial: '+260', flag: '🇿🇲' },
+  { code: 'ZW', name: 'Zimbabwe',              dial: '+263', flag: '🇿🇼' },
+];
+
+const DEFAULT_COUNTRY = COUNTRIES.find(c => c.code === 'KW')!;
+
+/* ── International Phone Field ─── */
 function PhoneField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
+  const [rawNumber, setRawNumber] = useState('');
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const [focused, setFocused] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  /* Sync outward E.164 value */
+  useEffect(() => {
+    const digits = rawNumber.replace(/\D/g, '');
+    onChange(digits ? `${country.dial}${digits}` : '');
+  }, [country, rawNumber]);
+
+  /* Close on outside click */
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setSearch('');
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  /* Focus search when dropdown opens */
+  useEffect(() => {
+    if (open) setTimeout(() => searchRef.current?.focus(), 60);
+  }, [open]);
+
+  const filtered = COUNTRIES.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
+    c.dial.includes(search) ||
+    c.code.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const borderColor = open || focused ? INDIGO : BORDER;
+
   return (
-    <div style={{ display: 'flex', gap: 0, border: `1.5px solid ${focused ? INDIGO : BORDER}`, borderRadius: 12, background: 'rgba(248,250,252,0.5)', overflow: 'hidden', transition: 'border-color 0.15s' }}>
-      <div style={{ padding: '0 12px', display: 'flex', alignItems: 'center', borderRight: `1px solid ${BORDER}`, flexShrink: 0 }}>
-        <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 14, color: TEXT, fontWeight: 500 }}>🌍 +1</span>
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      {/* Input row */}
+      <div style={{
+        display: 'flex', border: `1.5px solid ${borderColor}`, borderRadius: 12,
+        background: 'rgba(248,250,252,0.5)', overflow: 'visible',
+        transition: 'border-color 0.15s', minHeight: 48,
+      }}>
+
+        {/* Country trigger */}
+        <button
+          type="button"
+          onClick={() => { setOpen(o => !o); setSearch(''); }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            padding: '0 12px 0 14px', borderRight: `1px solid ${BORDER}`,
+            background: 'transparent', border: 'none', cursor: 'pointer',
+            flexShrink: 0, minHeight: 46,
+          }}
+        >
+          <span style={{ fontSize: 18, lineHeight: 1 }}>{country.flag}</span>
+          <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 13, fontWeight: 600, color: TEXT }}>
+            {country.dial}
+          </span>
+          <ChevronDown
+            size={13} color={MUTED}
+            style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.18s', flexShrink: 0 }}
+          />
+        </button>
+
+        {/* Number input */}
+        <input
+          type="tel"
+          placeholder={`e.g. ${country.code === 'KW' ? '5000 0000' : country.code === 'US' ? '(555) 000-0000' : '000 000 000'}`}
+          value={rawNumber}
+          onChange={e => setRawNumber(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={{
+            flex: 1, minHeight: 46, border: 'none', outline: 'none',
+            background: 'transparent', padding: '0 16px',
+            fontFamily: 'Inter, sans-serif', fontSize: 14, color: TEXT,
+          }}
+        />
       </div>
-      <input
-        type="tel"
-        placeholder="(555) 000-0000"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={{ flex: 1, minHeight: 48, border: 'none', outline: 'none', background: 'transparent', padding: '0 16px', fontFamily: 'Inter, sans-serif', fontSize: 14, color: TEXT }}
-      />
+
+      {/* E.164 preview hint */}
+      {rawNumber && (
+        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#A5B4FC', margin: '4px 0 0 2px' }}>
+          Will send as: {country.dial}{rawNumber.replace(/\D/g, '')}
+        </p>
+      )}
+
+      {/* Dropdown */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            ref={dropdownRef}
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            style={{
+              position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0,
+              background: '#FFFFFF', borderRadius: 14,
+              border: `1.5px solid ${BORDER}`,
+              boxShadow: '0 12px 40px rgba(0,0,0,0.14)',
+              zIndex: 9999,
+              overflow: 'hidden',
+            }}
+          >
+            {/* Search bar */}
+            <div style={{ padding: '10px 10px 8px', borderBottom: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Search size={14} color={MUTED} style={{ flexShrink: 0 }} />
+              <input
+                ref={searchRef}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search country or code…"
+                style={{
+                  flex: 1, border: 'none', outline: 'none',
+                  fontFamily: 'Inter, sans-serif', fontSize: 13, color: TEXT,
+                  background: 'transparent',
+                }}
+              />
+            </div>
+
+            {/* Country list */}
+            <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+              {filtered.length === 0 ? (
+                <p style={{ padding: '16px', textAlign: 'center', fontFamily: 'Inter, sans-serif', fontSize: 13, color: MUTED, margin: 0 }}>
+                  No matches found
+                </p>
+              ) : filtered.map(c => (
+                <button
+                  key={c.code}
+                  type="button"
+                  onClick={() => { setCountry(c); setOpen(false); setSearch(''); }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    width: '100%', padding: '9px 14px',
+                    background: c.code === country.code ? 'rgba(79,70,229,0.06)' : 'transparent',
+                    border: 'none', cursor: 'pointer', textAlign: 'left',
+                    transition: 'background 0.1s',
+                  }}
+                  onMouseEnter={e => { if (c.code !== country.code) (e.currentTarget as HTMLButtonElement).style.background = '#F8FAFC'; }}
+                  onMouseLeave={e => { if (c.code !== country.code) (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+                >
+                  <span style={{ fontSize: 17, lineHeight: 1, flexShrink: 0 }}>{c.flag}</span>
+                  <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 13, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {c.name}
+                  </span>
+                  <span style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: MUTED, fontWeight: 600, flexShrink: 0 }}>
+                    {c.dial}
+                  </span>
+                  {c.code === country.code && (
+                    <span style={{ fontSize: 12, color: INDIGO, flexShrink: 0 }}>✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
