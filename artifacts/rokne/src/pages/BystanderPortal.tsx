@@ -120,7 +120,17 @@ export function BystanderPortal() {
   };
 
   const handlePing = async (eventType: PingEventType, message?: string) => {
-    await ping({ rokneId, data: { eventType, message, bystanderPhone: undefined } });
+    try {
+      await ping({ rokneId, data: { eventType, message, bystanderPhone: undefined } });
+      showToast('Owner notified securely.');
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      if (status === 429) {
+        showToast('To protect owner privacy, message limits have been reached.');
+      } else {
+        showToast('Failed to send. Please try again.');
+      }
+    }
   };
 
   const handleCustomSend = async () => {
@@ -128,11 +138,16 @@ export function BystanderPortal() {
     if (!text) return;
     setSendingCustom(true);
     try {
-      await handlePing('message', text);
+      await ping({ rokneId, data: { eventType: 'message', message: text, bystanderPhone: undefined } });
       setCustomMsg('');
       showToast('Message delivered to vehicle owner.');
-    } catch {
-      showToast('Failed to send. Please try again.');
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      showToast(
+        status === 429
+          ? 'To protect owner privacy, message limits have been reached.'
+          : 'Failed to send. Please try again.'
+      );
     } finally {
       setSendingCustom(false);
     }

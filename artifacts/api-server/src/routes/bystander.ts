@@ -8,6 +8,25 @@ import { bystanderPingSmsBody, bystanderEmergencySmsBody } from "../lib/template
 
 const router: IRouter = Router();
 
+/* ─── Bystander ping rate limiter: 3 per IP+rokneId per hour ─── */
+interface RateBucket { count: number; resetAt: number }
+const bystanderRateMap = new Map<string, RateBucket>();
+const BYSTANDER_RATE_WINDOW_MS = 60 * 60 * 1000; /* 1 hour */
+const BYSTANDER_RATE_MAX = 3;
+
+function checkBystanderRateLimit(ip: string, rokneId: string): boolean {
+  const key = `${ip}::${rokneId}`;
+  const now = Date.now();
+  const bucket = bystanderRateMap.get(key);
+  if (!bucket || now > bucket.resetAt) {
+    bystanderRateMap.set(key, { count: 1, resetAt: now + BYSTANDER_RATE_WINDOW_MS });
+    return true;
+  }
+  if (bucket.count >= BYSTANDER_RATE_MAX) return false;
+  bucket.count++;
+  return true;
+}
+
 function decryptField(value: string): string {
   try {
     return Buffer.from(value, "base64").toString("utf8");
@@ -59,6 +78,19 @@ router.post("/v/:rokneId/ping", async (req, res) => {
 
   const { rokneId } = paramsParsed.data;
   const { eventType, message, bystanderPhone } = bodyParsed.data;
+
+  const clientIp =
+    (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ??
+    req.socket.remoteAddress ??
+    "unknown";
+
+  if (!checkBystanderRateLimit(clientIp, rokneId)) {
+    res.status(429).json({
+      error: "rate_limited",
+      message: "To protect owner privacy, message limits have been reached.",
+    });
+    return;
+  }
 
   const [vehicle] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.rokneId, rokneId));
   if (!vehicle) {

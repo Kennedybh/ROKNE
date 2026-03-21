@@ -1,0 +1,39 @@
+Task: Implement the Secure SMS Gateway & Notification Engine
+
+1. Environment Setup (Security First):
+
+Ensure the project is ready to use a service like Twilio (or standard SMS provider).
+
+Instruct me (the user) on which environment variables I need to add to my Replit Secrets tab (e.g., TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER). CRITICAL: Do not hardcode any API keys in the generated code.
+
+2. The Notification Service (lib/notifications.ts or similar):
+
+Create a backend utility file to handle sending messages.
+
+Build two distinct functions:
+
+sendEmergencySOS(contacts, userName, locationUrl): This will loop through the user's emergency contacts (max 3) and send a high-priority SMS: "URGENT: ROKNE detected a severe impact for [Name]. Live location: [URL]".
+
+sendBystanderAlert(ownerPhone, vehiclePlate, messageType): This sends a message to the car owner: "ROKNE Alert: A verified bystander reported '[Message Type]' for vehicle [Plate]. Tap to reply: [Secure Chat URL]".
+
+3. Connecting the SOS Trigger (The 18-Second Timer):
+
+Open the Emergency Overlay component we built earlier.
+
+When the 18-second timer hits 0 (and wasn't cancelled), it must make a POST request to a new /api/sos/trigger backend route.
+
+That backend route must fetch the user's saved emergency contacts from the database, fetch their last known GPS coordinates, and execute the sendEmergencySOS function.
+
+4. Connecting the Bystander Portal:
+
+Open the Bystander public scanning page.
+
+When a bystander taps a quick action (e.g., "Lights are on"), it makes a POST request to /api/bystander/notify.
+
+The backend must look up the vehicle owner's phone number in the database and execute the sendBystanderAlert function.
+
+5. Spam Prevention & Rate Limiting (Crucial):
+
+Implement a strict rate limit on the /api/bystander/notify route. A single IP address or session should only be able to send 3 notifications per hour for a specific car to prevent malicious spamming of the owner.
+
+Return a 429 Too Many Requests error if the limit is exceeded, with a polite message: "To protect owner privacy, message limits have been reached."
