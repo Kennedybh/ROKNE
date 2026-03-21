@@ -31,19 +31,6 @@ function decryptField(value: string): string {
   }
 }
 
-/**
- * POST /crash-alert
- *
- * Requires the X-Crash-Secret header. This prevents unauthenticated callers
- * who know (or guess) a userId from triggering SMS blasts to ICE contacts and
- * outbound calls. The crash secret is returned by /register and /login and
- * stored client-side — it is always present for properly authenticated users.
- *
- * Authorization flow:
- *   1. Missing header  → 401 (re-login to restore credential)
- *   2. Wrong secret    → 403 logged, dispatch rejected
- *   3. Rate limit      → 429 (5 calls / 5 min per user, secondary protection)
- */
 router.post("/crash-alert", async (req, res) => {
   const parsed = TriggerCrashAlertBody.safeParse(req.body);
   if (!parsed.success) {
@@ -53,7 +40,7 @@ router.post("/crash-alert", async (req, res) => {
 
   const { userId, lat, lon } = parsed.data;
 
-  /* Step 1: Require the X-Crash-Secret header (format check only — no DB call yet). */
+  // Require X-Crash-Secret before any DB work to block unauthenticated callers
   const providedSecret = req.headers["x-crash-secret"];
   if (!providedSecret || typeof providedSecret !== "string") {
     res.status(401).json({
@@ -63,15 +50,13 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
-  /* Step 2: Look up user and verify the secret against the DB.
-     Rate limit is checked AFTER this so that attackers with wrong secrets
-     cannot exhaust the quota and suppress legitimate emergency dispatch. */
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     res.status(404).json({ error: "not_found", message: "User not found" });
     return;
   }
 
+  // Verify secret against DB value; rate limit only after successful auth
   if (!user.crashSecret || user.crashSecret !== providedSecret) {
     req.log.warn({ userId }, "Crash alert rejected: invalid crash secret");
     res.status(403).json({
@@ -81,8 +66,6 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
-  /* Step 3: Apply rate limit ONLY after the caller is verified — prevents
-     denial-of-service via quota exhaustion from unauthenticated callers. */
   if (!checkRateLimit(userId)) {
     res.status(429).json({
       error: "rate_limited",
@@ -90,8 +73,6 @@ router.post("/crash-alert", async (req, res) => {
     });
     return;
   }
-
-  const secretVerified = true;
 
   if (!isDevModeActive() && !hasTwilioCreds()) {
     req.log.warn("Twilio credentials not configured and ROKNE_DEV_MODE is not enabled");
@@ -109,14 +90,13 @@ router.post("/crash-alert", async (req, res) => {
     .where(eq(emergencyContactsTable.userId, userId))
     .orderBy(emergencyContactsTable.order);
 
-  const userName = user.name;
   const userPhone = decryptField(user.phoneEncrypted);
   const locationText =
     lat != null && lon != null
       ? `https://maps.google.com/?q=${lat},${lon}`
       : "Location unavailable";
 
-  const smsBody = `ROKNE ALERT: ${userName} has been in a high-impact event. Location: ${locationText}`;
+  const smsBody = `ROKNE ALERT: ${user.name} has been in a high-impact event. Location: ${locationText}`;
   const meta = { userId, lat, lon, trigger: "kinetic_guardian" };
 
   const simulated = isDevModeActive();
@@ -146,7 +126,7 @@ router.post("/crash-alert", async (req, res) => {
     smsSent,
     callInitiated,
     simulated,
-    secretVerified,
+    secretVerified: true,
     message: `${modeLabel}: ${smsSent} SMS sent, call ${callInitiated ? "initiated" : "failed"}.`,
     logs: simulated ? simulatedLogs : [],
   });

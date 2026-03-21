@@ -183,12 +183,7 @@ export const UpsertMedicalIdResponse = zod.object({
 
 /**
  * @summary Trigger crash alert and notify ICE contacts
- *
- * Required request header: X-Crash-Secret
- *   Must match the user's stored crash secret (returned by /register and /login).
- *   Missing header → 401. Wrong secret → 403. Both cases block dispatch to
- *   prevent unauthorized callers from triggering SMS blasts to ICE contacts.
- *   Rate limiting (5 calls / 5 min per verified user) is applied after auth.
+ * Requires X-Crash-Secret header (from /register or /login). 401 if absent, 403 if wrong.
  */
 export const TriggerCrashAlertBody = zod.object({
   userId: zod.string(),
