@@ -78,7 +78,7 @@ export function Invite() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 90, overflowX: 'hidden' }}>
+    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 112, overflowX: 'hidden' }}>
 
       {/* ── Ambient glow ── */}
       <div style={{

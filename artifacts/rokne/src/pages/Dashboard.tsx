@@ -280,7 +280,7 @@ export function Dashboard() {
   }, [userId]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 90 }}>
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 112 }}>
 
       {/* Sticky header */}
       <div style={{

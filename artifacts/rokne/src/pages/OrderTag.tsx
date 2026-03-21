@@ -101,7 +101,7 @@ export function OrderTag() {
 
   if (submitted) {
     return (
-      <div style={{ minHeight: '100vh', background: BG, paddingBottom: 90 }}>
+      <div style={{ minHeight: '100vh', background: BG, paddingBottom: 112 }}>
         <div style={{ padding: '0 20px', maxWidth: 480, margin: '0 auto' }}>
           <div style={{ height: 56, display: 'flex', alignItems: 'center' }}>
             <button onClick={() => setLocation('/')} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, ...BODY, fontSize: 14, color: MUTED, padding: 0 }}>
@@ -134,7 +134,7 @@ export function OrderTag() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 90 }}>
+    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 112 }}>
       {/* Header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,

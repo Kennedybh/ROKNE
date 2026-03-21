@@ -553,7 +553,7 @@ export function Settings() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 90 }}>
+    <div style={{ minHeight: '100vh', background: BG, paddingBottom: 112 }}>
 
       {/* Sticky header */}
       <div style={{
