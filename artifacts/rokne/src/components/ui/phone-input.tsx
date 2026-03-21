@@ -112,19 +112,31 @@ export function PhoneInput({ value, onChange, placeholder, className }: PhoneInp
   return (
     <div className={cn('relative', className)} ref={dropdownRef}>
       <div
-        className={cn(
-          'flex items-stretch rounded-lg overflow-hidden transition-all duration-200',
-          'border',
-          open || isValid
-            ? 'border-[#22D3EE]'
-            : 'border-transparent',
-          'bg-[#1E293B]',
-        )}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          background: '#1E293B',
+          border: `1px solid ${open ? '#22D3EE' : '#C0C0C0'}`,
+          borderRadius: 8,
+          overflow: 'hidden',
+          transition: 'border-color 0.15s ease',
+        }}
       >
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="h-full px-4 flex items-center gap-2 text-sm text-slate-300 hover:bg-white/5 border-r border-white/10 transition-colors flex-shrink-0"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '14px 16px',
+            background: 'none',
+            border: 'none',
+            borderRight: '1px solid rgba(255,255,255,0.08)',
+            cursor: 'pointer',
+            flexShrink: 0,
+            color: '#94a3b8',
+          }}
         >
           <img
             src={getFlagUrl(country)}
@@ -132,8 +144,10 @@ export function PhoneInput({ value, onChange, placeholder, className }: PhoneInp
             className="w-5 h-3.5 object-cover rounded-sm"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
-          <span className="font-mono text-xs text-[#22D3EE]">+{getCountryCallingCode(country)}</span>
-          <ChevronDown className={cn('w-3 h-3 text-slate-500 transition-transform', open && 'rotate-180')} />
+          <span style={{ fontFamily: 'monospace', fontSize: 13, color: '#C0C0C0' }}>
+            +{getCountryCallingCode(country)}
+          </span>
+          <ChevronDown className={cn('w-3 h-3 transition-transform', open && 'rotate-180')} style={{ color: '#64748b' }} />
         </button>
 
         <input
@@ -141,7 +155,8 @@ export function PhoneInput({ value, onChange, placeholder, className }: PhoneInp
           value={raw}
           onChange={(e) => handleRawChange(e.target.value)}
           placeholder={displayPlaceholder}
-          className="flex-1 bg-transparent px-4 py-3.5 text-sm text-white placeholder:text-slate-600 focus:outline-none min-w-0 font-mono"
+          className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-600 focus:outline-none min-w-0 font-mono"
+          style={{ padding: '14px 16px' }}
           onFocus={() => {}}
         />
 

@@ -8,11 +8,23 @@ import { cn } from '@/lib/utils';
 
 type Mode = 'register' | 'login';
 
-const LABEL = 'block text-[11px] font-semibold text-[#C0C0C0]/70 tracking-widest uppercase mb-2';
-const FIELD = 'bg-[#1E293B] rounded-lg border border-white/[0.08] transition-all duration-200';
-const FIELD_FOCUSED = 'border-white/25';
-const INPUT_CLS = 'w-full bg-transparent px-4 py-[13px] text-[15px] text-[#F8FAFC] placeholder:text-slate-600 focus:outline-none';
+/* ── Shared style constants ─────────────────────────────────────── */
+const LABEL = 'block text-[10px] font-semibold tracking-[0.18em] uppercase mb-2';
+const labelStyle = { fontFamily: 'Inter, sans-serif', color: 'rgba(192,192,192,0.55)' };
 
+/* border: 1px solid platinum at rest → cyan on focus, no glow */
+function fieldStyle(focused: boolean): React.CSSProperties {
+  return {
+    background: '#1E293B',
+    border: `1px solid ${focused ? '#22D3EE' : '#C0C0C0'}`,
+    borderRadius: 8,
+    transition: 'border-color 0.15s ease',
+  };
+}
+
+const INPUT = 'w-full bg-transparent text-[14px] text-[#F8FAFC] placeholder:text-[#475569] focus:outline-none';
+
+/* ── Sub-components ─────────────────────────────────────────────── */
 function FieldInput({
   label, type = 'text', value, onChange, placeholder, autoComplete, required,
 }: {
@@ -22,10 +34,10 @@ function FieldInput({
   const [focused, setFocused] = useState(false);
   return (
     <div>
-      <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
-        {label}{required && <span className="text-rose-500 ml-1">*</span>}
+      <label className={LABEL} style={labelStyle}>
+        {label}{required && <span style={{ color: '#f87171' }}> *</span>}
       </label>
-      <div className={cn(FIELD, focused && FIELD_FOCUSED)}>
+      <div style={fieldStyle(focused)}>
         <input
           type={type}
           value={value}
@@ -34,8 +46,8 @@ function FieldInput({
           autoComplete={autoComplete}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className={INPUT_CLS}
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          className={INPUT}
+          style={{ fontFamily: 'Inter, sans-serif', padding: '14px 20px' }}
         />
       </div>
     </div>
@@ -52,10 +64,10 @@ function PasswordField({
   const [focused, setFocused] = useState(false);
   return (
     <div>
-      <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
-        {label} <span className="text-rose-500">*</span>
+      <label className={LABEL} style={labelStyle}>
+        {label} <span style={{ color: '#f87171' }}>*</span>
       </label>
-      <div className={cn(FIELD, 'flex items-center', focused && FIELD_FOCUSED)}>
+      <div style={{ ...fieldStyle(focused), display: 'flex', alignItems: 'center' }}>
         <input
           type={show ? 'text' : 'password'}
           value={value}
@@ -64,22 +76,23 @@ function PasswordField({
           autoComplete={autoComplete}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className={cn(INPUT_CLS, 'flex-1')}
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          className={cn(INPUT, 'flex-1')}
+          style={{ fontFamily: 'Inter, sans-serif', padding: '14px 20px' }}
         />
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="px-4 text-slate-500 hover:text-[#C0C0C0] transition-colors flex-shrink-0"
           tabIndex={-1}
+          style={{ padding: '0 16px', color: '#475569', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer' }}
         >
-          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {show ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
     </div>
   );
 }
 
+/* ── Page ───────────────────────────────────────────────────────── */
 export function Register() {
   const { setUserId, setCrashSecret } = useAuth();
   const [, navigate] = useLocation();
@@ -104,7 +117,7 @@ export function Register() {
     if (!regEmail.trim()) { setError('Email is required.'); return; }
     if (!regPhone || !regPhoneValid) { setError('Please enter a valid phone number.'); return; }
     if (regPassword.length < 8) { setError('Password must be at least 8 characters.'); return; }
-    if (!agreed) { setError('You must agree to the Terms and Privacy Policy.'); return; }
+    if (!agreed) { setError('Please accept the Terms of Service to continue.'); return; }
 
     setIsLoading(true);
     try {
@@ -139,7 +152,7 @@ export function Register() {
         body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.message ?? 'Login failed. Please check your credentials.'); return; }
+      if (!res.ok) { setError(data.message ?? 'Incorrect email or password.'); return; }
       setUserId(data.id);
       if (data.crashSecret) setCrashSecret(data.crashSecret);
       navigate('/');
@@ -151,70 +164,130 @@ export function Register() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 relative" style={{ background: '#020617' }}>
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4 py-10"
+      style={{ background: '#020617' }}
+    >
+      <div className="w-full max-w-[420px]">
 
-      <div className="w-full max-w-md relative z-10">
-
-        {/* Logo + Brand */}
-        <div className="flex flex-col items-center mb-10">
-          <img src="/logo.png" alt="ROKNE Logo" className="w-24 h-auto mx-auto mb-6" />
-          <h1
-            className="text-2xl font-black text-[#F8FAFC] tracking-[0.25em] uppercase"
-            style={{ fontFamily: 'Montserrat, sans-serif' }}
+        {/* Brand mark */}
+        <div className="flex flex-col items-center mb-8">
+          <img src="/logo.png" alt="ROKNE" className="w-16 h-auto mb-5" />
+          <p
+            className="text-[10px] tracking-[0.3em] uppercase"
+            style={{ fontFamily: 'Inter, sans-serif', color: 'rgba(192,192,192,0.4)' }}
           >
-            ROKNE
-          </h1>
-          <p className="text-[#C0C0C0]/50 text-xs mt-1.5 tracking-[0.18em] uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
             Vehicle Privacy & Active Safety
           </p>
         </div>
 
-        {/* Glass card wrapping everything */}
-        <div className="glass-panel rounded-2xl p-8">
+        {/* Card */}
+        <div
+          style={{
+            background: 'rgba(15,23,42,0.7)',
+            backdropFilter: 'blur(15px)',
+            WebkitBackdropFilter: 'blur(15px)',
+            border: '0.5px solid rgba(255,255,255,0.1)',
+            borderRadius: 16,
+            padding: '32px 32px 28px',
+          }}
+        >
+          {/* Card heading */}
+          <h1
+            style={{
+              fontFamily: 'Montserrat, sans-serif',
+              fontWeight: 700,
+              fontSize: 24,
+              letterSpacing: '1px',
+              color: '#F8FAFC',
+              marginBottom: 6,
+            }}
+          >
+            Identity Core
+          </h1>
+          <p
+            style={{
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 12,
+              color: 'rgba(192,192,192,0.4)',
+              marginBottom: 28,
+            }}
+          >
+            {mode === 'register' ? 'Create your secure vehicle profile.' : 'Sign in to your account.'}
+          </p>
 
-          {/* Mode toggle */}
-          <div className="flex rounded-lg bg-white/[0.04] p-0.5 mb-8 border border-white/[0.06]">
+          {/* Mode tabs */}
+          <div
+            style={{
+              display: 'flex',
+              background: 'rgba(255,255,255,0.04)',
+              borderRadius: 10,
+              padding: 3,
+              marginBottom: 28,
+              border: '0.5px solid rgba(255,255,255,0.07)',
+            }}
+          >
             {(['register', 'login'] as Mode[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => { setMode(m); setError(''); setAgreed(false); }}
-                className={cn(
-                  'flex-1 py-2.5 rounded-md text-xs font-black tracking-[0.15em] uppercase transition-all duration-200',
-                  mode === m
-                    ? 'btn-platinum'
-                    : 'text-[#C0C0C0]/50 hover:text-[#C0C0C0]'
-                )}
-                style={{ fontFamily: 'Montserrat, sans-serif' }}
+                style={{
+                  flex: 1,
+                  padding: '9px 0',
+                  borderRadius: 7,
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  letterSpacing: '0.1em',
+                  transition: 'all 0.18s ease',
+                  ...(mode === m
+                    ? {
+                        background: '#22D3EE',
+                        color: '#020617',
+                        fontFamily: 'Montserrat, sans-serif',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                      }
+                    : {
+                        background: 'transparent',
+                        color: 'rgba(192,192,192,0.45)',
+                        fontFamily: 'Inter, sans-serif',
+                        fontWeight: 400,
+                      }),
+                }}
               >
                 {m === 'register' ? 'Create Account' : 'Log In'}
               </button>
             ))}
           </div>
 
+          {/* Forms */}
           <AnimatePresence mode="wait">
             {mode === 'register' ? (
               <motion.form
                 key="register"
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.18 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.17 }}
                 onSubmit={handleRegister}
-                className="space-y-5"
+                style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
               >
                 <FieldInput label="Full Name" value={regName} onChange={setRegName} placeholder="Jane Smith" autoComplete="name" required />
                 <FieldInput label="Secure Email" type="email" value={regEmail} onChange={setRegEmail} placeholder="jane@example.com" autoComplete="email" required />
 
                 <div>
-                  <label className={LABEL} style={{ fontFamily: 'Inter, sans-serif' }}>
-                    Phone (Encrypted) <span className="text-rose-500">*</span>
+                  <label className={LABEL} style={labelStyle}>
+                    Phone <span style={{ color: '#f87171' }}>*</span>
                   </label>
                   <PhoneInput
                     value={regPhone}
                     onChange={(e164, valid) => { setRegPhone(e164); setRegPhoneValid(valid); }}
                   />
-                  <p className="text-[11px] text-slate-600 mt-1.5 pl-1">E.164 format · Encrypted at rest · Never shared</p>
+                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'rgba(100,116,139,0.8)', marginTop: 6 }}>
+                    E.164 format · Encrypted at rest · Never shared
+                  </p>
                 </div>
 
                 <PasswordField label="Password" value={regPassword} onChange={setRegPassword} placeholder="Minimum 8 characters" autoComplete="new-password" />
@@ -223,46 +296,61 @@ export function Register() {
                   {error && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                      className="flex items-start gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs"
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
                     >
-                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                      <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
+                      <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                      {error}
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* Mandatory agreement checkbox */}
+                {/* Agreement */}
                 <div
-                  className="flex items-start gap-3 cursor-pointer select-none group"
                   onClick={() => setAgreed(!agreed)}
+                  onKeyDown={(e) => e.key === ' ' && setAgreed(!agreed)}
                   role="checkbox"
                   aria-checked={agreed}
                   tabIndex={0}
-                  onKeyDown={(e) => e.key === ' ' && setAgreed(!agreed)}
+                  style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', userSelect: 'none' }}
                 >
-                  <div className="flex-shrink-0 mt-0.5">
+                  <div style={{ flexShrink: 0, marginTop: 1 }}>
                     {agreed
-                      ? <CheckSquare className="w-5 h-5 text-[#C0C0C0]" />
-                      : <Square className="w-5 h-5 text-slate-600 group-hover:text-[#C0C0C0]/50 transition-colors" />}
+                      ? <CheckSquare size={17} color="#C0C0C0" />
+                      : <Square size={17} color="rgba(100,116,139,0.6)" />}
                   </div>
-                  <p className="text-xs text-[#C0C0C0]/60 leading-relaxed" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: 'rgba(192,192,192,0.55)', lineHeight: '1.5' }}>
                     I agree to the{' '}
-                    <Link href="/terms" className="text-[#C0C0C0] hover:text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>
+                    <Link href="/terms" onClick={(e) => e.stopPropagation()}
+                      style={{ color: '#C0C0C0', textDecoration: 'underline', textUnderlineOffset: 2 }}>
                       Terms of Service
                     </Link>
                     {' '}and{' '}
-                    <Link href="/privacy" className="text-[#C0C0C0] hover:text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>
+                    <Link href="/privacy" onClick={(e) => e.stopPropagation()}
+                      style={{ color: '#C0C0C0', textDecoration: 'underline', textUnderlineOffset: 2 }}>
                       Privacy Policy
-                    </Link>
-                    .
+                    </Link>.
                   </p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading || !agreed}
-                  className="w-full py-[14px] rounded-lg btn-platinum transition-all duration-200"
-                  style={{ fontFamily: 'Montserrat, sans-serif' }}
+                  style={{
+                    width: '100%',
+                    padding: '14px 0',
+                    borderRadius: 8,
+                    border: 'none',
+                    cursor: isLoading || !agreed ? 'not-allowed' : 'pointer',
+                    opacity: isLoading || !agreed ? 0.38 : 1,
+                    background: 'linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%)',
+                    color: '#020617',
+                    fontFamily: 'Montserrat, sans-serif',
+                    fontWeight: 800,
+                    fontSize: 13,
+                    letterSpacing: '0.14em',
+                    textTransform: 'uppercase',
+                    transition: 'opacity 0.2s ease',
+                  }}
                 >
                   {isLoading ? 'Initializing…' : 'Create Account'}
                 </button>
@@ -270,18 +358,18 @@ export function Register() {
             ) : (
               <motion.form
                 key="login"
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.18 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.17 }}
                 onSubmit={handleLogin}
-                className="space-y-5"
+                style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
               >
-                <FieldInput label="Secure Email" type="email" value={loginEmail} onChange={setLoginEmail} placeholder="jane@example.com" autoComplete="email" required />
+                <FieldInput label="Email" type="email" value={loginEmail} onChange={setLoginEmail} placeholder="jane@example.com" autoComplete="email" required />
                 <PasswordField label="Password" value={loginPassword} onChange={setLoginPassword} autoComplete="current-password" />
 
-                <div className="flex justify-end">
-                  <button type="button" className="text-xs text-slate-500 hover:text-[#C0C0C0] transition-colors" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <div style={{ textAlign: 'right', marginTop: -6 }}>
+                  <button type="button" style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: 'rgba(100,116,139,0.8)', background: 'none', border: 'none', cursor: 'pointer' }}>
                     Forgot password?
                   </button>
                 </div>
@@ -290,10 +378,10 @@ export function Register() {
                   {error && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                      className="flex items-start gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs"
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
                     >
-                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                      <span style={{ fontFamily: 'Inter, sans-serif' }}>{error}</span>
+                      <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                      {error}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -301,16 +389,30 @@ export function Register() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-[14px] rounded-lg btn-platinum transition-all duration-200"
-                  style={{ fontFamily: 'Montserrat, sans-serif' }}
+                  style={{
+                    width: '100%',
+                    padding: '14px 0',
+                    borderRadius: 8,
+                    border: 'none',
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    opacity: isLoading ? 0.38 : 1,
+                    background: 'linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%)',
+                    color: '#020617',
+                    fontFamily: 'Montserrat, sans-serif',
+                    fontWeight: 800,
+                    fontSize: 13,
+                    letterSpacing: '0.14em',
+                    textTransform: 'uppercase',
+                    transition: 'opacity 0.2s ease',
+                  }}
                 >
                   {isLoading ? 'Authenticating…' : 'Log In'}
                 </button>
               </motion.form>
             )}
           </AnimatePresence>
-
         </div>
+
       </div>
     </div>
   );
