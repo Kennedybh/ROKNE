@@ -1,0 +1,37 @@
+Task: Make the Admin Dashboard Fully Responsive (Mobile & Desktop)
+
+1. The Core Layout Wrapper (Screen Fit):
+
+Wrap the entire /admin/dashboard page in a full-screen, hidden-overflow container: <div className="flex h-screen w-full bg-slate-900 overflow-hidden">
+
+2. The Mobile Top-Bar (Hamburger Menu):
+
+Add a new state variable: const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+Create a top navigation bar that only shows on mobile (md:hidden flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900 z-40).
+
+Include the "ROKNE" text logo and a Menu icon button (lucide-react) to toggle isSidebarOpen.
+
+3. The Responsive Sidebar (Expand/Collapse):
+
+Update the sidebar container to be fixed on mobile but relative on desktop. It should slide in and out smoothly.
+
+Use these exact classes for the <aside> tag: fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 md:bg-slate-900/50 backdrop-blur-xl border-r border-slate-800 transition-transform duration-300 ease-in-out md:relative md:translate-x-0 flex flex-col
+
+Append this dynamic class based on state: ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+
+Mobile Overlay: Add a dark overlay that appears behind the sidebar on mobile when open: {isSidebarOpen && <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setIsSidebarOpen(false)} />}
+
+Add an X (Close) button inside the top-right of the sidebar that only shows on mobile (md:hidden).
+
+4. Main Content Area Scaling:
+
+Wrap the right-side main content in a scrollable container: <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
+
+KPI Grid: Ensure the 4 top metrics wrap perfectly. Update their container to: <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+
+Social Media Grid: Ensure the 4 social cards also wrap: <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+
+5. Typography Adjustments for Mobile:
+
+Make the massive "ROKNE Command Center" header text responsive: text-2xl md:text-3xl font-extrabold break-words.

@@ -4,8 +4,8 @@ import { useAuth } from '@/store/auth-context';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, Car, ShoppingBag, ShieldAlert, RefreshCw, Download,
-  Shield, ChevronDown, Package, AlertTriangle, LayoutDashboard,
-  TrendingUp, ArrowLeft, Activity, ExternalLink,
+  Shield, ChevronDown, Package, LayoutDashboard,
+  TrendingUp, ArrowLeft, Activity, ExternalLink, Menu, X,
 } from 'lucide-react';
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
@@ -34,7 +34,6 @@ type ActivityItem = {
 const D = {
   bg: '#0F172A',
   surface: 'rgba(30,41,59,0.6)',
-  surfaceSolid: '#1E293B',
   border: 'rgba(51,65,85,0.6)',
   borderSolid: '#334155',
   text: '#F1F5F9',
@@ -48,7 +47,6 @@ const D = {
   redDim: 'rgba(239,68,68,0.12)',
   sky: '#38BDF8',
   skyDim: 'rgba(56,189,248,0.12)',
-  amber: '#F59E0B',
 };
 const HEADING = { fontFamily: 'Montserrat, sans-serif' };
 const BODY = { fontFamily: 'Inter, sans-serif' };
@@ -80,10 +78,7 @@ function StatusDropdown({ orderId, current, onChange }: { orderId: string; curre
   const [open, setOpen] = useState(false);
   return (
     <div style={{ position: 'relative' }}>
-      <button
-        onClick={() => setOpen(!open)}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.04)', border: `1px solid ${D.border}`, borderRadius: 8, padding: '5px 10px', cursor: 'pointer' }}
-      >
+      <button onClick={() => setOpen(!open)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.04)', border: `1px solid ${D.border}`, borderRadius: 8, padding: '5px 10px', cursor: 'pointer' }}>
         <StatusBadge status={current} />
         <ChevronDown size={11} color={D.muted} />
       </button>
@@ -102,14 +97,13 @@ function StatusDropdown({ orderId, current, onChange }: { orderId: string; curre
 }
 
 /* ─── KPI Card ───────────────────────────────────────────────────────────── */
-function KpiCard({
-  icon: Icon, label, value, sub, accent, trend,
-}: { icon: React.ElementType; label: string; value: number; sub?: string; accent: string; accentDim: string; trend?: string }) {
+function KpiCard({ icon: Icon, label, value, sub, accent, trend }: {
+  icon: React.ElementType; label: string; value: number; sub?: string;
+  accent: string; accentDim?: string; trend?: string;
+}) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-      style={{ ...GLASS, padding: '24px', flex: 1, minWidth: 180 }}
-    >
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+      style={{ ...GLASS, padding: '24px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
         <div style={{ width: 42, height: 42, borderRadius: 12, background: `${accent}20`, border: `1px solid ${accent}30`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Icon size={19} color={accent} />
@@ -137,17 +131,8 @@ function SocialCard({ name, followers, impressions, color, glow, icon }: {
 }) {
   const [hovered, setHovered] = useState(false);
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        ...GLASS, padding: '22px 20px',
-        border: `1px solid ${hovered ? color : D.border}`,
-        boxShadow: hovered ? `0 0 24px ${glow}` : 'none',
-        transition: 'border-color 0.2s, box-shadow 0.2s',
-        cursor: 'pointer',
-      }}
-    >
+    <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{ ...GLASS, padding: '22px 20px', border: `1px solid ${hovered ? color : D.border}`, boxShadow: hovered ? `0 0 24px ${glow}` : 'none', transition: 'border-color 0.2s, box-shadow 0.2s', cursor: 'pointer' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div style={{ width: 40, height: 40, borderRadius: 11, background: `${color}18`, border: `1px solid ${color}30`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {icon}
@@ -169,49 +154,38 @@ function SocialCard({ name, followers, impressions, color, glow, icon }: {
   );
 }
 
-/* ─── Social platform icons (SVG) ────────────────────────────────────────── */
+/* ─── Platform SVG icons ─────────────────────────────────────────────────── */
 const FacebookIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="#1877F2">
     <path d="M24 12.073C24 5.41 18.627 0 12 0S0 5.41 0 12.073c0 6.027 4.388 11.02 10.125 11.927v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.791-4.697 4.533-4.697 1.313 0 2.686.236 2.686.236v2.971h-1.514c-1.491 0-1.955.93-1.955 1.887v2.266h3.328l-.532 3.49h-2.796v8.437C19.612 23.093 24 18.1 24 12.073z"/>
   </svg>
 );
-
 const InstagramIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18">
-    <defs>
-      <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#F58529"/>
-        <stop offset="50%" stopColor="#DD2A7B"/>
-        <stop offset="100%" stopColor="#8134AF"/>
-      </linearGradient>
-    </defs>
-    <path fill="url(#ig-grad)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+    <defs><linearGradient id="ig" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stopColor="#F58529"/><stop offset="50%" stopColor="#DD2A7B"/><stop offset="100%" stopColor="#8134AF"/></linearGradient></defs>
+    <path fill="url(#ig)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
   </svg>
 );
-
 const TikTokIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18">
     <path fill="#FFFFFF" d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.29 6.29 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.79 1.52V6.77a4.85 4.85 0 01-1.02-.08z"/>
   </svg>
 );
-
 const YouTubeIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="#FF0000">
     <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
   </svg>
 );
 
-/* ─── Activity type icon & color ─────────────────────────────────────────── */
+/* ─── Activity helpers ───────────────────────────────────────────────────── */
 function activityMeta(type: string): { color: string; bg: string; icon: React.ReactNode } {
   if (type === 'user_registered') return { color: D.green, bg: D.greenDim, icon: <Users size={13} color={D.green} /> };
-  if (type === 'sms') return { color: D.red, bg: D.redDim, icon: <ShieldAlert size={13} color={D.red} /> };
+  if (type === 'sms')  return { color: D.red,   bg: D.redDim,  icon: <ShieldAlert size={13} color={D.red} /> };
   if (type === 'call') return { color: '#F97316', bg: 'rgba(249,115,22,0.12)', icon: <Activity size={13} color="#F97316" /> };
   return { color: D.sky, bg: D.skyDim, icon: <Activity size={13} color={D.sky} /> };
 }
-
 function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 1) return 'just now';
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
@@ -227,7 +201,6 @@ function Th({ children }: { children: React.ReactNode }) {
     </th>
   );
 }
-
 function Td({ children, center }: { children: React.ReactNode; center?: boolean }) {
   return (
     <td style={{ padding: '13px 18px', ...BODY, fontSize: 13, color: D.muted, textAlign: (center ? 'center' : 'left') as const }}>
@@ -243,6 +216,7 @@ export function Admin() {
   const { userId, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -253,7 +227,6 @@ export function Admin() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [now, setNow] = useState(new Date());
 
-  /* Live clock */
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
@@ -311,7 +284,7 @@ export function Admin() {
   /* ── Loading ── */
   if (authLoading || loading) {
     return (
-      <div style={{ minHeight: '100vh', background: D.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="flex h-screen w-full items-center justify-center" style={{ background: D.bg }}>
         <div style={{ width: 36, height: 36, borderRadius: '50%', border: `2px solid rgba(99,102,241,0.15)`, borderTopColor: D.indigo, animation: 'spin 0.9s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -321,7 +294,7 @@ export function Admin() {
   /* ── Access denied ── */
   if (accessDenied) {
     return (
-      <div style={{ minHeight: '100vh', background: D.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-4" style={{ background: D.bg }}>
         <Shield size={44} color={D.mutedDim} />
         <p style={{ ...HEADING, fontSize: 18, fontWeight: 700, color: D.text }}>Admin Access Required</p>
         <p style={{ ...BODY, fontSize: 14, color: D.muted }}>You do not have permission to view this page.</p>
@@ -332,34 +305,59 @@ export function Admin() {
     );
   }
 
-  /* ── Nav items ── */
   const navItems: { id: Tab; icon: React.ElementType; label: string }[] = [
-    { id: 'overview',  icon: LayoutDashboard, label: 'Overview' },
-    { id: 'orders',    icon: Package,         label: 'Fulfillment' },
-    { id: 'users',     icon: Users,           label: 'Nodes' },
-    { id: 'alerts',    icon: ShieldAlert,     label: 'Active Alerts' },
+    { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
+    { id: 'orders',   icon: Package,         label: 'Fulfillment' },
+    { id: 'users',    icon: Users,           label: 'Nodes' },
+    { id: 'alerts',   icon: ShieldAlert,     label: 'Active Alerts' },
   ];
 
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
+  const handleNavClick = (id: Tab) => {
+    setActiveTab(id);
+    setIsSidebarOpen(false);
+  };
+
   return (
-    <div style={{
-      display: 'flex', minHeight: '100vh',
-      background: `radial-gradient(ellipse at top left, #1e293b 0%, #0f172a 45%, #000000 100%)`,
-    }}>
+    /* ── Root: full-screen, no overflow ── */
+    <div className="flex h-screen w-full overflow-hidden"
+      style={{ background: 'radial-gradient(ellipse at top left, #1e293b 0%, #0f172a 45%, #000 100%)' }}>
+
+      {/* ── Mobile dark overlay ── */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 md:hidden"
+          style={{ background: 'rgba(0,0,0,0.55)' }}
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
       {/* ══ Sidebar ══════════════════════════════════════════════════════════ */}
-      <div style={{
-        width: 256, flexShrink: 0, display: 'flex', flexDirection: 'column',
-        background: 'rgba(15,23,42,0.7)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-        borderRight: `1px solid ${D.border}`, padding: '28px 0',
-        position: 'sticky', top: 0, height: '100vh',
-      }}>
-        {/* Brand */}
-        <div style={{ padding: '0 22px 32px' }}>
-          <p style={{ ...HEADING, fontSize: 15, fontWeight: 900, letterSpacing: '0.22em', color: '#FFFFFF', margin: '0 0 3px' }}>ROKNE</p>
-          <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0, letterSpacing: '0.06em' }}>Command Center</p>
+      <aside
+        className={`
+          fixed inset-y-0 left-0 z-50 w-64 flex flex-col
+          backdrop-blur-xl
+          transition-transform duration-300 ease-in-out
+          md:relative md:translate-x-0
+          ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        `}
+        style={{ background: 'rgba(15,23,42,0.95)', borderRight: `1px solid ${D.border}` }}
+      >
+        {/* Brand + mobile close */}
+        <div style={{ padding: '24px 22px 28px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <div>
+            <p style={{ ...HEADING, fontSize: 15, fontWeight: 900, letterSpacing: '0.22em', color: '#FFFFFF', margin: '0 0 3px' }}>ROKNE</p>
+            <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0, letterSpacing: '0.06em' }}>Command Center</p>
+          </div>
+          <button
+            className="md:hidden"
+            onClick={() => setIsSidebarOpen(false)}
+            style={{ background: 'rgba(255,255,255,0.08)', border: `1px solid ${D.border}`, borderRadius: 8, padding: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+          >
+            <X size={16} color={D.muted} />
+          </button>
         </div>
 
         {/* Nav */}
@@ -367,19 +365,20 @@ export function Admin() {
           {navItems.map(({ id, icon: Icon, label }) => {
             const active = activeTab === id;
             return (
-              <button key={id} onClick={() => setActiveTab(id)} style={{
-                display: 'flex', alignItems: 'center', gap: 11,
-                padding: '12px 22px', width: '100%',
-                background: active ? 'rgba(99,102,241,0.14)' : 'transparent',
-                borderLeft: `3px solid ${active ? D.indigo : 'transparent'}`,
-                border: 'none', borderRight: 'none', borderTop: 'none', borderBottom: 'none',
-                borderLeftStyle: 'solid', borderLeftWidth: 3, borderLeftColor: active ? D.indigo : 'transparent',
-                cursor: 'pointer', ...BODY, fontSize: 13,
-                fontWeight: active ? 700 : 400,
-                color: active ? '#FFFFFF' : D.muted,
-                textAlign: 'left' as const,
-                transition: 'background 0.15s, color 0.15s',
-              }}>
+              <button key={id} onClick={() => handleNavClick(id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 11,
+                  padding: '12px 22px', width: '100%',
+                  background: active ? 'rgba(99,102,241,0.14)' : 'transparent',
+                  borderLeft: `3px solid ${active ? D.indigo : 'transparent'}`,
+                  border: 'none', borderRight: 'none', borderTop: 'none', borderBottom: 'none',
+                  borderLeftStyle: 'solid', borderLeftWidth: 3, borderLeftColor: active ? D.indigo : 'transparent',
+                  cursor: 'pointer', ...BODY, fontSize: 13,
+                  fontWeight: active ? 700 : 400,
+                  color: active ? '#FFFFFF' : D.muted,
+                  textAlign: 'left' as const,
+                  transition: 'background 0.15s, color 0.15s',
+                }}>
                 <Icon size={15} />
                 {label}
                 {id === 'alerts' && alerts.length > 0 && (
@@ -401,206 +400,214 @@ export function Admin() {
             <ArrowLeft size={12} /> Back to App
           </button>
         </div>
-      </div>
+      </aside>
 
-      {/* ══ Main content ════════════════════════════════════════════════════ */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '36px 36px 72px' }}>
+      {/* ══ Right side: topbar + main ════════════════════════════════════════ */}
+      <div className="flex flex-1 flex-col overflow-hidden">
 
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 36 }}>
-          <div>
-            <h1 style={{
-              ...HEADING, fontSize: 28, fontWeight: 900, margin: '0 0 6px',
-              background: 'linear-gradient(90deg, #FFFFFF 0%, #94A3B8 100%)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>
-              ROKNE Command Center
-            </h1>
-            <p style={{ ...BODY, fontSize: 13, color: D.mutedDim, margin: 0, letterSpacing: '0.04em' }}>
-              {dateStr} &nbsp;·&nbsp; <span style={{ color: D.muted }}>{timeStr}</span>
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            {activeTab === 'orders' && (
-              <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, background: D.indigo, border: 'none', color: '#FFFFFF', cursor: 'pointer', ...BODY, fontSize: 12, fontWeight: 600 }}>
-                <Download size={13} /> Export CSV
-              </button>
-            )}
-            <button onClick={load} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: `1px solid ${D.border}`, color: D.muted, cursor: 'pointer', ...BODY, fontSize: 12 }}>
-              <RefreshCw size={13} /> Refresh
-            </button>
-          </div>
+        {/* ── Mobile top bar ── */}
+        <div
+          className="flex items-center justify-between md:hidden"
+          style={{ padding: '14px 16px', borderBottom: `1px solid ${D.border}`, background: 'rgba(15,23,42,0.98)', zIndex: 40, flexShrink: 0 }}
+        >
+          <p style={{ ...HEADING, fontSize: 14, fontWeight: 900, letterSpacing: '0.18em', color: '#FFFFFF', margin: 0 }}>ROKNE</p>
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            style={{ background: 'rgba(255,255,255,0.08)', border: `1px solid ${D.border}`, borderRadius: 8, padding: '6px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+          >
+            <Menu size={18} color={D.muted} />
+          </button>
         </div>
 
-        <AnimatePresence mode="wait">
+        {/* ── Scrollable main content ── */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-9 w-full" style={{ paddingBottom: 72 }}>
 
-          {/* ══ Overview tab ══════════════════════════════════════════════════ */}
-          {activeTab === 'overview' && (
-            <motion.div key="overview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-
-              {/* KPI grid */}
-              {stats && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
-                  <KpiCard icon={Users}       label="Active Users"     value={stats.totalUsers}       accent="#6366F1" accentDim={D.indigoDim} trend="+12%" sub="All registered members" />
-                  <KpiCard icon={Car}         label="Vehicles Registered" value={stats.totalVehicles} accent={D.sky}   accentDim={D.skyDim}   sub="Protected on network" />
-                  <KpiCard icon={ShoppingBag} label="Tags Ordered"     value={stats.totalTagsOrdered} accent={D.indigo} accentDim={D.indigoDim} sub={`${stats.pendingOrders} pending fulfilment`} />
-                  <KpiCard icon={ShieldAlert} label="SOS Alerts"       value={stats.totalSosAlerts}   accent={D.red}   accentDim={D.redDim}   sub="Kinetic Guardian events" />
-                </div>
+          {/* Header */}
+          <div className="flex flex-wrap items-start justify-between gap-3" style={{ marginBottom: 32 }}>
+            <div>
+              <h1
+                className="text-2xl md:text-3xl font-extrabold break-words"
+                style={{
+                  ...HEADING, margin: '0 0 6px',
+                  background: 'linear-gradient(90deg, #FFFFFF 0%, #94A3B8 100%)',
+                  WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+                }}
+              >
+                ROKNE Command Center
+              </h1>
+              <p style={{ ...BODY, fontSize: 13, color: D.mutedDim, margin: 0 }}>
+                {dateStr} &nbsp;·&nbsp; <span style={{ color: D.muted }}>{timeStr}</span>
+              </p>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {activeTab === 'orders' && (
+                <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, background: D.indigo, border: 'none', color: '#FFFFFF', cursor: 'pointer', ...BODY, fontSize: 12, fontWeight: 600 }}>
+                  <Download size={13} /> Export CSV
+                </button>
               )}
+              <button onClick={load} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: `1px solid ${D.border}`, color: D.muted, cursor: 'pointer', ...BODY, fontSize: 12 }}>
+                <RefreshCw size={13} /> Refresh
+              </button>
+            </div>
+          </div>
 
-              {/* Social Presence */}
-              <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: D.text, marginBottom: 16 }}>
-                Community &amp; Social Presence
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 32 }}>
-                <SocialCard name="Facebook"  followers="—" impressions="—" color="#1877F2" glow="rgba(24,119,242,0.25)" icon={<FacebookIcon />} />
-                <SocialCard name="Instagram" followers="—" impressions="—" color="#E1306C" glow="rgba(225,48,108,0.25)" icon={<InstagramIcon />} />
-                <SocialCard name="TikTok"    followers="—" impressions="—" color="#00F2EA" glow="rgba(0,242,234,0.25)"  icon={<TikTokIcon />} />
-                <SocialCard name="YouTube"   followers="—" impressions="—" color="#FF0000" glow="rgba(255,0,0,0.25)"    icon={<YouTubeIcon />} />
-              </div>
+          <AnimatePresence mode="wait">
 
-              {/* Activity feed */}
-              <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: D.text, marginBottom: 16 }}>
-                Recent Platform Activity
-              </p>
-              <div style={{ ...GLASS, overflow: 'hidden' }}>
-                {activity.length === 0 ? (
-                  <div style={{ padding: '48px 24px', textAlign: 'center' as const }}>
-                    <Activity size={30} color={D.mutedDim} style={{ marginBottom: 12 }} />
-                    <p style={{ ...BODY, fontSize: 14, color: D.muted }}>No events yet — check back soon.</p>
+            {/* ══ Overview ═══════════════════════════════════════════════════ */}
+            {activeTab === 'overview' && (
+              <motion.div key="overview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+
+                {/* KPI grid — 1 col → 2 col → 4 col */}
+                {stats && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ marginBottom: 32 }}>
+                    <KpiCard icon={Users}       label="Active Users"        value={stats.totalUsers}       accent="#6366F1" trend="+12%" sub="All registered members" />
+                    <KpiCard icon={Car}         label="Vehicles Registered" value={stats.totalVehicles}    accent={D.sky}   sub="Protected on network" />
+                    <KpiCard icon={ShoppingBag} label="Tags Ordered"        value={stats.totalTagsOrdered} accent={D.indigo} sub={`${stats.pendingOrders} pending fulfilment`} />
+                    <KpiCard icon={ShieldAlert} label="SOS Alerts"          value={stats.totalSosAlerts}   accent={D.red}   sub="Kinetic Guardian events" />
                   </div>
-                ) : activity.map((item, i) => {
-                  const meta = activityMeta(item.type);
-                  return (
-                    <div key={item.id} style={{
-                      display: 'flex', alignItems: 'center', gap: 14,
-                      padding: '14px 20px',
-                      borderBottom: i < activity.length - 1 ? `1px solid ${D.border}` : 'none',
-                    }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 10, background: meta.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        {meta.icon}
+                )}
+
+                {/* Social presence — 1 col → 2 col → 4 col */}
+                <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: D.text, marginBottom: 14 }}>
+                  Community &amp; Social Presence
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ marginBottom: 32 }}>
+                  <SocialCard name="Facebook"  followers="—" impressions="—" color="#1877F2" glow="rgba(24,119,242,0.25)" icon={<FacebookIcon />} />
+                  <SocialCard name="Instagram" followers="—" impressions="—" color="#E1306C" glow="rgba(225,48,108,0.25)" icon={<InstagramIcon />} />
+                  <SocialCard name="TikTok"    followers="—" impressions="—" color="#00F2EA" glow="rgba(0,242,234,0.25)"  icon={<TikTokIcon />} />
+                  <SocialCard name="YouTube"   followers="—" impressions="—" color="#FF0000" glow="rgba(255,0,0,0.25)"    icon={<YouTubeIcon />} />
+                </div>
+
+                {/* Activity feed */}
+                <p style={{ ...HEADING, fontSize: 17, fontWeight: 700, color: D.text, marginBottom: 14 }}>
+                  Recent Platform Activity
+                </p>
+                <div style={{ ...GLASS, overflow: 'hidden' }}>
+                  {activity.length === 0 ? (
+                    <div style={{ padding: '48px 24px', textAlign: 'center' as const }}>
+                      <Activity size={30} color={D.mutedDim} style={{ marginBottom: 12 }} />
+                      <p style={{ ...BODY, fontSize: 14, color: D.muted }}>No events yet.</p>
+                    </div>
+                  ) : activity.map((item, i) => {
+                    const meta = activityMeta(item.type);
+                    return (
+                      <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: i < activity.length - 1 ? `1px solid ${D.border}` : 'none' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 10, background: meta.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          {meta.icon}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{item.label}</p>
+                          {item.detail && <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{item.detail}</p>}
+                        </div>
+                        <span style={{ ...BODY, fontSize: 11, color: D.mutedDim, flexShrink: 0 }}>{timeAgo(item.ts)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+
+            {/* ══ Fulfillment ════════════════════════════════════════════════ */}
+            {activeTab === 'orders' && (
+              <motion.div key="orders" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <div style={{ ...GLASS, overflow: 'hidden' }}>
+                  <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
+                    <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Fulfillment Center</p>
+                    <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>{orders.length} total orders</p>
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr>{['Order Date', 'User', 'Serial ID', 'Qty', 'Shipping Address', 'Status'].map(h => <Th key={h}>{h}</Th>)}</tr>
+                      </thead>
+                      <tbody>
+                        {orders.length === 0 ? (
+                          <tr><td colSpan={6} style={{ padding: '48px 20px', textAlign: 'center', ...BODY, fontSize: 14, color: D.muted }}>No orders yet</td></tr>
+                        ) : orders.map((o, i) => (
+                          <tr key={o.id} style={{ borderBottom: i < orders.length - 1 ? `1px solid ${D.border}` : 'none' }}>
+                            <Td>{new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Td>
+                            <Td>
+                              <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 2px' }}>{o.userName ?? '—'}</p>
+                              <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0 }}>{o.userEmail ?? '—'}</p>
+                            </Td>
+                            <Td><span style={{ ...HEADING, fontSize: 12, color: D.indigo, fontWeight: 700, letterSpacing: '0.1em' }}>{o.serialId ?? '—'}</span></Td>
+                            <Td center>{o.qty}</Td>
+                            <Td><span style={{ display: 'block', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.shippingAddress ?? <span style={{ color: D.mutedDim }}>Not provided</span>}</span></Td>
+                            <Td><StatusDropdown orderId={o.id} current={o.status} onChange={updateOrderStatus} /></Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ══ Nodes ══════════════════════════════════════════════════════ */}
+            {activeTab === 'users' && (
+              <motion.div key="users" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <div style={{ ...GLASS, overflow: 'hidden' }}>
+                  <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
+                    <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Registered Nodes</p>
+                    <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>{users.length} total members</p>
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr>{['Name', 'Email', 'Role', 'Joined'].map(h => <Th key={h}>{h}</Th>)}</tr>
+                      </thead>
+                      <tbody>
+                        {users.map((u, i) => (
+                          <tr key={u.id} style={{ borderBottom: i < users.length - 1 ? `1px solid ${D.border}` : 'none' }}>
+                            <Td><span style={{ color: D.text, fontWeight: 600 }}>{u.name ?? '—'}</span></Td>
+                            <Td>{u.email ?? '—'}</Td>
+                            <Td>
+                              {u.isAdmin
+                                ? <span style={{ ...BODY, fontSize: 11, fontWeight: 700, background: D.indigoDim, color: D.indigo, borderRadius: 20, padding: '3px 10px' }}>Admin</span>
+                                : <span style={{ ...BODY, fontSize: 11, color: D.mutedDim }}>Member</span>
+                              }
+                            </Td>
+                            <Td>{new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ══ Alerts ═════════════════════════════════════════════════════ */}
+            {activeTab === 'alerts' && (
+              <motion.div key="alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <div style={{ ...GLASS, overflow: 'hidden' }}>
+                  <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
+                    <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Active SOS Alerts</p>
+                    <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>Recent Kinetic Guardian crash events</p>
+                  </div>
+                  {alerts.length === 0 ? (
+                    <div style={{ padding: '56px 24px', textAlign: 'center' }}>
+                      <ShieldAlert size={34} color={D.mutedDim} style={{ marginBottom: 12 }} />
+                      <p style={{ ...BODY, fontSize: 14, color: D.muted }}>No SOS alerts logged — all clear.</p>
+                    </div>
+                  ) : alerts.map((alert, i) => (
+                    <div key={alert.id} style={{ display: 'flex', gap: 16, padding: '16px 22px', borderBottom: i < alerts.length - 1 ? `1px solid ${D.border}` : 'none', alignItems: 'flex-start' }}>
+                      <div style={{ width: 38, height: 38, borderRadius: 11, background: D.redDim, border: `1px solid rgba(239,68,68,0.2)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <ShieldAlert size={17} color={D.red} />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                          {item.label}
-                        </p>
-                        {item.detail && (
-                          <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                            {item.detail}
-                          </p>
-                        )}
+                        <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.message}</p>
+                        <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0 }}>To: {alert.to} · {new Date(alert.createdAt).toLocaleString()}</p>
                       </div>
-                      <span style={{ ...BODY, fontSize: 11, color: D.mutedDim, flexShrink: 0 }}>
-                        {timeAgo(item.ts)}
-                      </span>
+                      <span style={{ ...BODY, fontSize: 11, fontWeight: 700, background: D.redDim, color: D.red, borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>SOS</span>
                     </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-
-          {/* ══ Fulfillment tab ═══════════════════════════════════════════════ */}
-          {activeTab === 'orders' && (
-            <motion.div key="orders" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div style={{ ...GLASS, overflow: 'hidden' }}>
-                <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
-                  <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Fulfillment Center</p>
-                  <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>{orders.length} total orders</p>
+                  ))}
                 </div>
-                <div style={{ overflowX: 'auto' as const }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
-                    <thead>
-                      <tr>{['Order Date', 'User', 'Serial ID', 'Qty', 'Shipping Address', 'Status'].map(h => <Th key={h}>{h}</Th>)}</tr>
-                    </thead>
-                    <tbody>
-                      {orders.length === 0 ? (
-                        <tr><td colSpan={6} style={{ padding: '48px 20px', textAlign: 'center' as const, ...BODY, fontSize: 14, color: D.muted }}>No orders yet</td></tr>
-                      ) : orders.map((o, i) => (
-                        <tr key={o.id} style={{ borderBottom: i < orders.length - 1 ? `1px solid ${D.border}` : 'none' }}>
-                          <Td>{new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Td>
-                          <Td>
-                            <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 2px' }}>{o.userName ?? '—'}</p>
-                            <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0 }}>{o.userEmail ?? '—'}</p>
-                          </Td>
-                          <Td><span style={{ ...HEADING, fontSize: 12, color: D.indigo, fontWeight: 700, letterSpacing: '0.1em' }}>{o.serialId ?? '—'}</span></Td>
-                          <Td center>{o.qty}</Td>
-                          <Td><span style={{ display: 'block', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{o.shippingAddress ?? <span style={{ color: D.mutedDim }}>Not provided</span>}</span></Td>
-                          <Td><StatusDropdown orderId={o.id} current={o.status} onChange={updateOrderStatus} /></Td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </motion.div>
-          )}
+              </motion.div>
+            )}
 
-          {/* ══ Nodes tab ═════════════════════════════════════════════════════ */}
-          {activeTab === 'users' && (
-            <motion.div key="users" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div style={{ ...GLASS, overflow: 'hidden' }}>
-                <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
-                  <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Registered Nodes</p>
-                  <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>{users.length} total members</p>
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
-                  <thead>
-                    <tr>{['Name', 'Email', 'Role', 'Joined'].map(h => <Th key={h}>{h}</Th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {users.map((u, i) => (
-                      <tr key={u.id} style={{ borderBottom: i < users.length - 1 ? `1px solid ${D.border}` : 'none' }}>
-                        <Td><span style={{ color: D.text, fontWeight: 600 }}>{u.name ?? '—'}</span></Td>
-                        <Td>{u.email ?? '—'}</Td>
-                        <Td>
-                          {u.isAdmin
-                            ? <span style={{ ...BODY, fontSize: 11, fontWeight: 700, background: D.indigoDim, color: D.indigo, borderRadius: 20, padding: '3px 10px' }}>Admin</span>
-                            : <span style={{ ...BODY, fontSize: 11, color: D.mutedDim }}>Member</span>
-                          }
-                        </Td>
-                        <Td>{new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </motion.div>
-          )}
-
-          {/* ══ Alerts tab ════════════════════════════════════════════════════ */}
-          {activeTab === 'alerts' && (
-            <motion.div key="alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div style={{ ...GLASS, overflow: 'hidden' }}>
-                <div style={{ padding: '18px 22px', borderBottom: `1px solid ${D.border}` }}>
-                  <p style={{ ...HEADING, fontSize: 15, fontWeight: 700, color: D.text, margin: '0 0 2px' }}>Active SOS Alerts</p>
-                  <p style={{ ...BODY, fontSize: 12, color: D.muted, margin: 0 }}>Recent Kinetic Guardian crash events</p>
-                </div>
-                {alerts.length === 0 ? (
-                  <div style={{ padding: '56px 24px', textAlign: 'center' as const }}>
-                    <ShieldAlert size={34} color={D.mutedDim} style={{ marginBottom: 12 }} />
-                    <p style={{ ...BODY, fontSize: 14, color: D.muted }}>No SOS alerts logged — all clear.</p>
-                  </div>
-                ) : alerts.map((alert, i) => (
-                  <div key={alert.id} style={{ display: 'flex', gap: 16, padding: '16px 22px', borderBottom: i < alerts.length - 1 ? `1px solid ${D.border}` : 'none', alignItems: 'flex-start' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 11, background: D.redDim, border: `1px solid rgba(239,68,68,0.2)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <ShieldAlert size={17} color={D.red} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <p style={{ ...BODY, fontSize: 13, fontWeight: 600, color: D.text, margin: '0 0 3px' }}>{alert.message}</p>
-                      <p style={{ ...BODY, fontSize: 11, color: D.mutedDim, margin: 0 }}>
-                        To: {alert.to} · {new Date(alert.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    <span style={{ ...BODY, fontSize: 11, fontWeight: 700, background: D.redDim, color: D.red, borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>SOS</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-        </AnimatePresence>
+          </AnimatePresence>
+        </main>
       </div>
     </div>
   );
