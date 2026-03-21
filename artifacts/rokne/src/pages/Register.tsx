@@ -22,10 +22,11 @@ import {
 const TOTAL_STEPS = 5;
 
 export function Register() {
-  const { setUserId } = useAuth();
+  const { setUserId, setCrashSecret } = useAuth();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState(1);
   const [localUserId, setLocalUserId] = useState<string>('');
+  const [localCrashSecret, setLocalCrashSecret] = useState<string>('');
 
   const { mutateAsync: registerUser, isPending: isRegistering } = useRegisterUser();
   const { mutateAsync: upsertContacts, isPending: isUpsertingContacts } = useUpsertEmergencyContacts();
@@ -58,6 +59,8 @@ export function Register() {
       if (step === 1) {
         const res = await registerUser({ data: profile });
         setLocalUserId(res.id);
+        const secret = (res as { id: string; crashSecret?: string }).crashSecret;
+        if (secret) setLocalCrashSecret(secret);
         setStep(2);
       } else if (step === 2) {
         const validContacts = contacts.filter(c => c.name && c.phone);
@@ -75,6 +78,7 @@ export function Register() {
       } else if (step === 5) {
         await updatePermissions({ userId: localUserId, data: permissions });
         setUserId(localUserId);
+        if (localCrashSecret) setCrashSecret(localCrashSecret);
         setLocation('/');
       }
     } catch (error) {

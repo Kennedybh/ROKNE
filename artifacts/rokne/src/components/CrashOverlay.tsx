@@ -12,6 +12,7 @@ interface SimulatedLog {
 interface CrashOverlayProps {
   triggered: boolean;
   userId: string | null;
+  crashSecret: string | null;
   lastKnownPosition: { lat: number; lon: number } | null;
   onDismiss: () => void;
 }
@@ -19,7 +20,7 @@ interface CrashOverlayProps {
 const COUNTDOWN_SECONDS = 20;
 const HOLD_DURATION_MS = 1500;
 
-export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }: CrashOverlayProps) {
+export function CrashOverlay({ triggered, userId, crashSecret, lastKnownPosition, onDismiss }: CrashOverlayProps) {
   const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
   const [alertSent, setAlertSent] = useState(false);
   const [alertError, setAlertError] = useState<string | null>(null);
@@ -34,9 +35,11 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
   const hasSentAlert = useRef(false);
   const positionRef = useRef(lastKnownPosition);
   const userIdRef = useRef(userId);
+  const crashSecretRef = useRef(crashSecret);
 
   useEffect(() => { positionRef.current = lastKnownPosition; }, [lastKnownPosition]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
+  useEffect(() => { crashSecretRef.current = crashSecret; }, [crashSecret]);
 
   const sendAlert = useCallback(async () => {
     if (hasSentAlert.current || !userIdRef.current) return;
@@ -50,9 +53,14 @@ export function CrashOverlay({ triggered, userId, lastKnownPosition, onDismiss }
         body.lon = pos.lon;
       }
 
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (crashSecretRef.current) {
+        headers['X-Crash-Secret'] = crashSecretRef.current;
+      }
+
       const res = await fetch('/api/crash-alert', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(body),
       });
 

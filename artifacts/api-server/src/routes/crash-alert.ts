@@ -48,6 +48,24 @@ router.post("/crash-alert", async (req, res) => {
     return;
   }
 
+  const providedSecret = req.headers["x-crash-secret"];
+  if (!providedSecret) {
+    res.status(401).json({ error: "unauthorized", message: "X-Crash-Secret header required" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(404).json({ error: "not_found", message: "User not found" });
+    return;
+  }
+
+  if (user.crashSecret !== providedSecret) {
+    req.log.warn({ userId }, "Invalid crash secret presented");
+    res.status(403).json({ error: "forbidden", message: "Invalid crash secret" });
+    return;
+  }
+
   if (!isDevModeActive() && !hasTwilioCreds()) {
     req.log.warn("Twilio credentials not configured and ROKNE_DEV_MODE is not enabled");
     res.status(503).json({
@@ -55,12 +73,6 @@ router.post("/crash-alert", async (req, res) => {
       message:
         "SMS/call service not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, or enable ROKNE_DEV_MODE=true for simulation.",
     });
-    return;
-  }
-
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
-  if (!user) {
-    res.status(404).json({ error: "not_found", message: "User not found" });
     return;
   }
 
