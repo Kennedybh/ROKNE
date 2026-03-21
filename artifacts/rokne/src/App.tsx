@@ -44,9 +44,11 @@ function AppShell() {
     }
   }, [userId, location, setLocation]);
 
-  /* Kinetic Guardian — active whenever a user is logged in */
+  /* Kinetic Guardian — active only when BOTH userId and crashSecret are present
+     so that crash-alert dispatch is always authorised (no silent 401 risk).
+     In normal flow both are set simultaneously on login/register. */
   const { triggered, lastKnownPosition, resetTrigger, triggerManually } =
-    useKineticGuardian(!!userId);
+    useKineticGuardian(!!userId && !!crashSecret);
 
   /* Show BottomNav on all authenticated, non-public pages */
   const showNav =

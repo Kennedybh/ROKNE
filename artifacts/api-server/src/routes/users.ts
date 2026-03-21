@@ -626,9 +626,21 @@ router.get("/:userId/logs", async (req, res) => {
     return;
   }
 
-  const [user] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, userId));
+  // Require X-Crash-Secret matching the user's stored secret to prevent IDOR
+  const providedSecret = req.headers["x-crash-secret"];
+  if (!providedSecret || typeof providedSecret !== "string") {
+    res.status(401).json({ error: "unauthorized", message: "X-Crash-Secret header required" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) {
     res.status(404).json({ error: "not_found", message: "User not found" });
+    return;
+  }
+
+  if (!user.crashSecret || user.crashSecret !== providedSecret) {
+    res.status(403).json({ error: "forbidden", message: "Invalid crash secret" });
     return;
   }
 

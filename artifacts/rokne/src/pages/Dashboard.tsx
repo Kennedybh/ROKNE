@@ -26,7 +26,7 @@ const HEADING = { fontFamily: 'Montserrat, sans-serif' };
 const BODY = { fontFamily: 'Inter, sans-serif' };
 
 export function Dashboard() {
-  const { userId, logout } = useAuth();
+  const { userId, crashSecret, logout } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [qrExpanded, setQrExpanded] = useState(false);
@@ -57,11 +57,13 @@ export function Dashboard() {
   const { data: systemLogs, refetch: refetchLogs } = useQuery({
     queryKey: ['user-logs', userId],
     queryFn: async () => {
-      const res = await fetch(`/api/users/${userId}/logs?limit=30`);
+      const res = await fetch(`/api/users/${userId}/logs?limit=30`, {
+        headers: crashSecret ? { 'X-Crash-Secret': crashSecret } : {},
+      });
       if (!res.ok) throw new Error('Failed to fetch logs');
       return res.json() as Promise<{ id: string; type: string; to: string; message: string; createdAt: string }[]>;
     },
-    enabled: logsExpanded && !!userId,
+    enabled: logsExpanded && !!userId && !!crashSecret,
   });
 
   if (isProfileLoading || !profile) {
