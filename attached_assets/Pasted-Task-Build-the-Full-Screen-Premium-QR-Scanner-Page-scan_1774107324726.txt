@@ -1,0 +1,59 @@
+Task: Build the Full-Screen Premium QR Scanner Page (/scanner)
+
+1. Page Layout & Camera Foundation:
+
+Create a new route or component for the QR Scanner.
+
+Container: It must be a full-screen, fixed layout (fixed inset-0 w-screen h-screen bg-black z-50 flex flex-col).
+
+Camera Feed: Integrate a standard React QR scanning library (like react-qr-reader or html5-qrcode). The video feed should cover the entire screen (object-cover w-full h-full absolute inset-0 opacity-80).
+
+2. The Top Navigation (Minimal & Clear):
+
+Create a header overlapping the camera feed (absolute top-0 left-0 right-0 z-10 p-6 flex flex-col items-center pt-12).
+
+Title: "ROKNE" (White, tracking-widest, font-bold, text-xl).
+
+Subtitle: "SCAN ROKNE TAG" (White, text-lg font-semibold mt-2).
+
+Instructions: "Point camera at an official ROKNE QR code." (Slate-300, text-sm).
+
+Close Button: A circular glassmorphism button in the top right corner to close the scanner and return to the dashboard (absolute top-12 right-6 w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white).
+
+3. The Viewfinder Reticle (The "Target"):
+
+Center a viewfinder on the screen to guide the user's camera.
+
+Design: A rounded square outline (w-64 h-64 border-2 border-white/30 rounded-3xl relative flex items-center justify-center).
+
+Corner Accents: Add 4 glowing cyan/emerald corner brackets to make it look high-tech.
+
+Center Icon: Place a subtle, semi-transparent Shield/Lock icon in the dead center (lucide-react, text-white/50, size 48) that slightly pulses.
+
+4. The Premium Status HUD (Bottom Card):
+
+Fix a glassmorphism card to the bottom of the screen (absolute bottom-8 left-4 right-4 bg-slate-900/80 backdrop-blur-2xl border border-slate-700/50 rounded-[32px] p-6 text-white).
+
+Top Row (Status): Flex container with two items:
+
+Left: "STATUS: ROKNE Network Connected" with a tiny green check icon.
+
+Right: "Connection: Secured" with a tiny shield icon. (Text should be small and slate-300).
+
+Middle Row (Scanning Action): A dark inner well (bg-black/40 rounded-2xl p-4 mt-4 flex justify-between items-center border border-white/5).
+
+Text: "Scanning tag signature..."
+
+Icon: A smooth spinning loading ring (animate-spin text-emerald-400).
+
+Bottom Row (Privacy Guarantee): A flex row at the bottom mt-4 gap-3 items-center.
+
+Icon: A CameraOff or slashed-eye icon inside a small shield.
+
+Text: "CAMERA PRIVACY: Instant Verification. No Recording." (text-xs text-slate-400).
+
+5. Functional Logic & UX Handling:
+
+Permissions: If the browser asks for camera permissions, handle it gracefully. If denied, show a friendly message inside the viewfinder box: "Camera access is required to scan tags. Please enable it in your browser settings."
+
+On Scan Success: When the scanner detects a valid URL (e.g., a /scan/[tagId] link), immediately pause the scanner, play a subtle success "beep" (using standard web audio), and route the user to that URL.
