@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme inline {
@@ -25,37 +25,75 @@
 }
 
 :root {
-  /* Dark Mode ONLY values as per "Professional Architectural Security" theme */
-  --background: 222 47% 11%;      /* #0F172A - Deep Charcoal/Navy */
+  --background: 222 47% 4%;       /* #020617 — Midnight Void */
   --foreground: 210 40% 98%;      /* Slate 50 */
   
-  --primary: 188 86% 53%;         /* Cyan 500 - Electric Accent */
-  --primary-foreground: 222 47% 11%;
+  --primary: 188 86% 53%;         /* Cyan 400 — accent dot only */
+  --primary-foreground: 222 47% 4%;
   
   --card: 222 47% 11%;
   --card-foreground: 210 40% 98%;
   
-  --border: 215 28% 17%;          /* Slate 800 */
-  --input: 215 28% 17%;
-  --ring: 188 86% 53%;
+  --border: 215 20% 14%;
+  --input: 215 20% 14%;
+  --ring: 215 20% 30%;
   
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 217 33% 14%;
+  --muted-foreground: 215 20% 55%;
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
+  
+  /* Brand tokens */
+  --platinum: #C0C0C0;
+  --deep-navy: #0F172A;
+  --midnight: #020617;
+  --slate-white: #F8FAFC;
+  --accent-cyan: #22D3EE;
 }
 
 @layer base {
   body {
-    @apply bg-background text-foreground antialiased font-sans min-h-screen;
-    background-image: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.08) 0%, transparent 60%);
-    background-attachment: fixed;
+    @apply antialiased font-sans min-h-screen;
+    background-color: #020617;
+    color: #F8FAFC;
   }
 }
 
 @layer utilities {
+  /* Core glassmorphism panel */
   .glass-panel {
-    @apply bg-white/[0.02] backdrop-blur-[15px] border border-white/[0.05] shadow-2xl;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Matte platinum button */
+  .btn-platinum {
+    background: linear-gradient(135deg, #C8C8C8 0%, #A8A8A8 100%);
+    color: #020617;
+    border: 0.5px solid rgba(255, 255, 255, 0.3);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .btn-platinum:hover {
+    background: linear-gradient(135deg, #D8D8D8 0%, #B8B8B8 100%);
+  }
+  .btn-platinum:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Accent cyan dot — the ONLY cyan usage */
+  .dot-cyan {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22D3EE;
+    flex-shrink: 0;
   }
 }
