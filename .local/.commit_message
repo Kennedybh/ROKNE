@@ -1,0 +1,34 @@
+Forensics v2 Frontend — all 4 pending features shipped
+
+1. SHA-256 hash display in Image Archive viewer
+   - Thumbnail grid shows "SHA-256 ✓" badge for every hashed photo
+   - Full viewer shows green "Evidence Intact" / red "HASH MISMATCH" panel
+   - Hash hex string displayed with one-click clipboard copy
+
+2. Enhanced LE Portal in LeTokenGenerator
+   - Case/Reference Number input field
+   - 24h / 48h expiry toggle buttons
+   - caseNumber + licensePlate + expiryHours sent in POST body
+   - Shows unique Token ID with copy button after generation
+   - Expanded URL section with click-logging disclaimer
+
+3. Incident Reconstruction Gantt Timeline (new component)
+   - datetime-local From/To window picker
+   - "Plot Timeline" button triggers Gantt render
+   - 6 colour-coded rows: SMS, Call, Crash/SOS, Bystander, Broadcast, Admin
+   - Each event = coloured dot at exact ms-precise x position
+   - Hover dot → event tooltip with label, timestamp, detail text
+
+4. Guardian Network Proximity Search (new component)
+   - GPS lat/lon inputs + "Use My GPS" button (navigator.geolocation)
+   - Radius selector: 100m / 250m / 500m / 1km / 2km
+   - From/To datetime-local window pickers
+   - Calls POST /api/admin/confidential/guardian-search via Haversine
+   - Results list: name, email, distance, event count
+   - Checkbox multi-select → SMS alert composer → POST guardian-alert
+
+5. Plumbing
+   - AccessBarrier.onGranted now passes passcode string to parent
+   - Confidential stores grantedPasscode, passes to GuardianSearch
+   - LeTokenGenerator receives licensePlate from first vehicle in case file
+   - ScanImage type updated with sha256Hash field
